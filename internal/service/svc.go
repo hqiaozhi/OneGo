@@ -1,6 +1,7 @@
 package service
 
 import (
+	"OneGo/internal/service/git"
 	"OneGo/internal/service/jwt"
 	"OneGo/internal/service/sqlite"
 	"context"
@@ -15,6 +16,7 @@ type Service struct {
 	Cmd    *cli.Command
 	Sqlite sqlite.SqliteDB
 	Jwt    *jwt.Jwt
+	Git    git.GitService
 }
 
 func NewService(ctx context.Context, cmd *cli.Command) *Service {
@@ -25,5 +27,8 @@ func NewService(ctx context.Context, cmd *cli.Command) *Service {
 	SVC.Sqlite.InitTable(cmd)
 
 	SVC.Jwt = jwt.New(ctx, cmd)
+
+	SVC.Git = git.New(ctx, cmd)
+
 	return SVC
 }
