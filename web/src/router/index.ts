@@ -43,6 +43,24 @@ const routes: Array<RouteRecordRaw> = [
         meta: { title: "概览", hideFooter: false },
       },
       {
+        path: "bookmarks",
+        name: "Bookmarks",
+        component: () => import("@/views/admin/bookmark/BookmarkList.vue"),
+        meta: { title: "书签管理" },
+      },
+      {
+        path: "categories",
+        name: "Categories",
+        component: () => import("@/views/admin/category/CategoryList.vue"),
+        meta: { title: "分类管理" },
+      },
+      {
+        path: "git",
+        name: "GitSync",
+        component: () => import("@/views/admin/git/GitSync.vue"),
+        meta: { title: "Git 同步" },
+      },
+      {
         path: "settings",
         name: "Settings",
         component: () => import("@/views/admin/settings/index.vue"),
@@ -64,6 +82,12 @@ const routes: Array<RouteRecordRaw> = [
             name: "SettingsTotp",
             component: () => import("@/views/admin/settings/pages/Totp.vue"),
             meta: { title: "两步验证" },
+          },
+          {
+            path: "preferences",
+            name: "SettingsPreferences",
+            component: () => import("@/views/admin/settings/UserSettings.vue"),
+            meta: { title: "用户设置" },
           },
         ],
       },

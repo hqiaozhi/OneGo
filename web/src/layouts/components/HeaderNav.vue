@@ -7,6 +7,13 @@
           <Fold v-else />
         </el-icon>
       </div>
+      <el-tooltip content="主页" placement="bottom">
+        <div class="home-button" @click="goToHome">
+          <el-icon>
+            <Promotion />
+          </el-icon>
+        </div>
+      </el-tooltip>
     </div>
 
     <div class="header-right">
@@ -16,7 +23,8 @@
 </template>
 
 <script setup lang="ts">
-import { Fold, Expand } from "@element-plus/icons-vue";
+import { Fold, Expand, Promotion } from "@element-plus/icons-vue";
+import { useRouter } from "vue-router";
 import UserMenu from "@/components/common/UserMenu.vue";
 
 interface Props {
@@ -31,8 +39,14 @@ const emit = defineEmits<{
   (e: "toggle-sidebar"): void;
 }>();
 
+const router = useRouter();
+
 const toggleSidebar = () => {
   emit("toggle-sidebar");
+};
+
+const goToHome = () => {
+  router.push("/");
 };
 </script>
 
@@ -50,7 +64,8 @@ const toggleSidebar = () => {
     align-items: center;
     gap: 16px;
 
-    .menu-toggle {
+    .menu-toggle,
+    .home-button {
       display: flex;
       align-items: center;
       justify-content: center;

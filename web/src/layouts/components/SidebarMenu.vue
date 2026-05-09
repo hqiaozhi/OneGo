@@ -87,6 +87,10 @@ import {
   InfoFilled,
   VideoCamera,
   Key,
+  Link,
+  Files,
+  Operation,
+  UploadFilled,
 } from "@element-plus/icons-vue";
 
 const props = withDefaults(defineProps<Props>(), {
@@ -140,6 +144,10 @@ const iconMap = {
   InfoFilled,
   VideoCamera,
   Key,
+  Link,
+  Files,
+  Operation,
+  UploadFilled,
 };
 
 const getIconComponent = (iconName?: string) => {
@@ -169,159 +177,22 @@ const defaultMenuItems = computed<MenuItem[]>(() => [
     route: "/admin",
   },
   {
-    index: "/admin/cluster",
-    title: "集群",
-    icon: "Monitor",
-    route: "/admin/cluster/namespaces",
-    children: [
-      {
-        index: "/admin/cluster/nodes",
-        title: "Nodes",
-        route: "/admin/cluster/nodes",
-      },
-      {
-        index: "/admin/cluster/namespaces",
-        title: "Namespaces",
-        route: "/admin/cluster/namespaces",
-      },
-      {
-        index: "/admin/cluster/events",
-        title: "Events",
-        route: "/admin/cluster/events",
-      },
-      {
-        index: "/admin/cluster/crds",
-        title: "CRD",
-        route: "/admin/cluster/crds",
-      },
-    ],
+    index: "/admin/bookmarks",
+    title: "书签管理",
+    icon: "Link",
+    route: "/admin/bookmarks",
   },
   {
-    index: "/admin/workloads",
-    title: "工作负载",
-    icon: "Box",
-    route: "/admin/workloads/pods",
-    children: [
-      {
-        index: "/admin/workloads/pods",
-        title: "Pods",
-        route: "/admin/workloads/pods",
-      },
-      {
-        index: "/admin/workloads/deployments",
-        title: "Deployments",
-        route: "/admin/workloads/deployments",
-      },
-      {
-        index: "/admin/workloads/daemonsets",
-        title: "DaemonSets",
-        route: "/admin/workloads/daemonsets",
-      },
-      {
-        index: "/admin/workloads/statefulsets",
-        title: "StatefulSets",
-        route: "/admin/workloads/statefulsets",
-      },
-      {
-        index: "/admin/workloads/replicasets",
-        title: "ReplicaSets",
-        route: "/admin/workloads/replicasets",
-      },
-      {
-        index: "/admin/workloads/jobs",
-        title: "Jobs",
-        route: "/admin/workloads/jobs",
-      },
-      {
-        index: "/admin/workloads/cronjobs",
-        title: "CronJobs",
-        route: "/admin/workloads/cronjobs",
-      },
-    ],
+    index: "/admin/categories",
+    title: "分类管理",
+    icon: "Files",
+    route: "/admin/categories",
   },
   {
-    index: "/admin/network",
-    title: "服务发现",
-    icon: "Connection",
-    route: "/admin/network/services",
-    children: [
-      {
-        index: "/admin/network/services",
-        title: "Services",
-        route: "/admin/network/services",
-      },
-      {
-        index: "/admin/network/ingresses",
-        title: "Ingresses",
-        route: "/admin/network/ingresses",
-      },
-      {
-        index: "/admin/network/endpoints",
-        title: "Endpoints",
-        route: "/admin/network/endpoints",
-      },
-      {
-        index: "/admin/network/networkpolicies",
-        title: "NetworkPolicies",
-        route: "/admin/network/networkpolicies",
-      },
-    ],
-  },
-  {
-    index: "/admin/config",
-    title: "配置管理",
-    icon: "Document",
-    route: "/admin/config/configmaps",
-    children: [
-      {
-        index: "/admin/config/configmaps",
-        title: "ConfigMaps",
-        route: "/admin/config/configmaps",
-      },
-      {
-        index: "/admin/config/secrets",
-        title: "Secrets",
-        route: "/admin/config/secrets",
-      },
-      {
-        index: "/admin/config/hpas",
-        title: "HPAs",
-        route: "/admin/config/hpas",
-      },
-      {
-        index: "/admin/config/limitranges",
-        title: "LimitRanges",
-        route: "/admin/config/limitranges",
-      },
-      {
-        index: "/admin/config/resourcequotas",
-        title: "ResourceQuotas",
-        route: "/admin/config/resourcequotas",
-      },
-    ],
-  },
-  {
-    index: "/admin/storage",
-    title: "存储管理",
-    icon: "Folder",
-    route: "/admin/storage/pvcs",
-    children: [
-      {
-        index: "/admin/storage/pvcs",
-        title: "PVCs",
-        route: "/admin/storage/pvcs",
-      },
-      {
-        index: "/admin/storage/pvs",
-        title: "PVs",
-        route: "/admin/storage/pvs",
-      },
-      {
-        index: "/admin/storage/storageclasses",
-        title: "StorageClasses",
-        route: "/admin/storage/storageclasses",
-      },
-    ],
+    index: "/admin/git",
+    title: "Git 同步",
+    icon: "UploadFilled",
+    route: "/admin/git",
   },
   {
     index: "/admin/settings",
@@ -340,16 +211,9 @@ const defaultMenuItems = computed<MenuItem[]>(() => [
         route: "/admin/settings/totp",
       },
       {
-        index: "/admin/settings/cluster",
-        title: "集群管理",
-        route: "/admin/settings/cluster",
-        roles: ["admin"],
-      },
-      {
-        index: "/admin/settings/rbac",
-        title: "权限管理",
-        route: "/admin/settings/rbac",
-        roles: ["admin"],
+        index: "/admin/settings/preferences",
+        title: "用户设置",
+        route: "/admin/settings/preferences",
       },
     ],
   },

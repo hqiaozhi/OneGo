@@ -73,6 +73,7 @@ const checkTokenExpire = async () => {
 service.interceptors.request.use(
   async (config) => {
     const userStore = useUserStore();
+    const isPublicBookmarkAPI = config.url?.includes("/bookmarks/public");
 
     if (customToken) {
       config.headers.Authorization = `Bearer ${customToken}`;
@@ -80,7 +81,8 @@ service.interceptors.request.use(
       const isValid = await checkTokenExpire();
       if (isValid) {
         config.headers.Authorization = `Bearer ${userStore.token}`;
-      } else {
+      } else if (!isPublicBookmarkAPI) {
+        // 只有非公开API才需要强制token
         ElMessage.warning("登录已过期，请重新登录");
         userStore.logout();
         setTimeout(() => {
@@ -119,7 +121,8 @@ service.interceptors.response.use(
     }
 
     const { code, message } = response.data;
-    if (code === 401) {
+    const isPublicBookmarkAPI = response.config.url?.includes("/bookmarks/public");
+    if (code === 401 && !isPublicBookmarkAPI) {
       if (
         !response.config.url?.includes("/auth/login") &&
         !response.config.url?.includes("/totp") &&
@@ -144,7 +147,8 @@ service.interceptors.response.use(
   (error: AxiosError) => {
     if (error.response) {
       const { status, statusText } = error.response;
-      if (status === 401) {
+      const isPublicBookmarkAPI = error.config?.url?.includes("/bookmarks/public");
+      if (status === 401 && !isPublicBookmarkAPI) {
         if (
           !error.config?.url?.includes("/auth/login") &&
           !error.config?.url?.includes("/totp") &&
