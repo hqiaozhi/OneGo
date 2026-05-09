@@ -12,10 +12,10 @@ type GetUsersReq struct {
 }
 
 type GetUsersRes struct {
-	List       []UserItem `json:"list" dc:"用户列表"`
-	Total      int        `json:"total" dc:"总数"`
-	Page       int        `json:"page" dc:"当前页"`
-	PageSize   int        `json:"page_size" dc:"每页数量"`
+	List     []UserItem `json:"list" dc:"用户列表"`
+	Total    int        `json:"total" dc:"总数"`
+	Page     int        `json:"page" dc:"当前页"`
+	PageSize int        `json:"page_size" dc:"每页数量"`
 }
 
 type UserItem struct {
@@ -65,3 +65,28 @@ type UpdateUserRoleReq struct {
 }
 
 type UpdateUserRoleRes struct{}
+
+type UserSettings struct {
+	Id        int    `json:"id" dc:"设置ID"`
+	UserId    int    `json:"userId" dc:"用户ID"`
+	Theme     string `json:"theme" dc:"主题：dark/light"`
+	ViewMode  string `json:"viewMode" dc:"视图模式：grid/list/card"`
+	CreatedAt string `json:"createdAt" dc:"创建时间"`
+	UpdatedAt string `json:"updatedAt" dc:"更新时间"`
+}
+
+type GetUserSettingsReq struct {
+	g.Meta `path:"user/settings" method:"GET" tags:"User" summary:"获取用户设置"`
+}
+
+type GetUserSettingsRes struct {
+	Settings *UserSettings `json:"settings" dc:"用户设置"`
+}
+
+type UpdateUserSettingsReq struct {
+	g.Meta   `path:"user/settings" method:"PUT" tags:"User" summary:"更新用户设置"`
+	Theme    string `json:"theme" dc:"主题：dark/light"`
+	ViewMode string `json:"viewMode" dc:"视图模式：grid/list/card"`
+}
+
+type UpdateUserSettingsRes struct{}

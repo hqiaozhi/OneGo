@@ -58,6 +58,10 @@ func (s *Sqlite) InitTable(cmd *cli.Command) {
 	// 初始化数据库表
 	tableSqls := []func() string{
 		getUserSql,
+		getCategorySql,
+		getBookmarkSql,
+		getUserSettingsSql,
+		getGitConfigSql,
 	}
 	count := 0
 	for _, sqlFunc := range tableSqls {

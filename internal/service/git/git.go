@@ -1,5 +1,9 @@
 package git
 
+import (
+	"context"
+)
+
 type GitConfig struct {
 	RepoURL     string `json:"repo_url"`
 	PrivateKey  string `json:"private_key"`
@@ -17,46 +21,63 @@ type CommitInfo struct {
 }
 
 type ConfigManager interface {
-	SetRepoURL(url string) error
-	GetRepoURL() string
-	SetBranch(branch string) error
-	GetBranch() string
-	SetAuthor(name, email string) error
-	GetAuthorName() string
-	GetAuthorEmail() string
-	GetConfig() *GitConfig
-	SaveConfig() error
-	loadConfig()
+	GetConfig(ctx context.Context, userId int) (*GitConfig, error)
+	SaveConfig(ctx context.Context, userId int, config *GitConfig) error
+	SetRepoURL(ctx context.Context, userId int, url string) error
+	GetRepoURL(ctx context.Context, userId int) (string, error)
+	SetBranch(ctx context.Context, userId int, branch string) error
+	GetBranch(ctx context.Context, userId int) (string, error)
+	SetAuthor(ctx context.Context, userId int, name, email string) error
+	GetAuthorName(ctx context.Context, userId int) (string, error)
+	GetAuthorEmail(ctx context.Context, userId int) (string, error)
 }
 
 type AuthManager interface {
-	GenerateSSHKey() error
-	GetPublicKey() string
-	GetPrivateKey() string
+	GenerateSSHKey(ctx context.Context, userId int) error
+	GetPublicKey(ctx context.Context, userId int) (string, error)
+	GetPrivateKey(ctx context.Context, userId int) (string, error)
 }
 
 type RepoManager interface {
-	Clone() error
-	Pull() error
-	Push(message string) error
-	Add(filePath string) error
-	Commit(message string) error
-	InitRepo() error
-	IsRepoInitialized() bool
-	WriteFile(filePath string, content []byte) error
-	ReadFile(filePath string) ([]byte, error)
-	WriteString(filePath string, content string) error
-	ReadString(filePath string) (string, error)
-	Mkdir(dirPath string) error
-	MkdirAll(dirPath string) error
-	Remove(filePath string) error
-	RemoveAll(dirPath string) error
-	ListDir(dirPath string) ([]string, error)
-	IsDir(filePath string) bool
-	IsFile(filePath string) bool
-	Exists(filePath string) bool
-	GetStatus() (string, error)
-	GetLog(limit int) ([]CommitInfo, error)
-	Reset() error
-	Checkout(branch string) error
+	Clone(ctx context.Context, userId int) error
+	Pull(ctx context.Context, userId int) error
+	Push(ctx context.Context, userId int, message string) error
+	Add(ctx context.Context, userId int, filePath string) error
+	Commit(ctx context.Context, userId int, message string) error
+	InitRepo(ctx context.Context, userId int) error
+	IsRepoInitialized(ctx context.Context, userId int) bool
+	WriteFile(ctx context.Context, userId int, filePath string, content []byte) error
+	ReadFile(ctx context.Context, userId int, filePath string) ([]byte, error)
+	WriteString(ctx context.Context, userId int, filePath string, content string) error
+	ReadString(ctx context.Context, userId int, filePath string) (string, error)
+	Mkdir(ctx context.Context, userId int, dirPath string) error
+	MkdirAll(ctx context.Context, userId int, dirPath string) error
+	Remove(ctx context.Context, userId int, filePath string) error
+	RemoveAll(ctx context.Context, userId int, dirPath string) error
+	ListDir(ctx context.Context, userId int, dirPath string) ([]string, error)
+	IsDir(ctx context.Context, userId int, filePath string) bool
+	IsFile(ctx context.Context, userId int, filePath string) bool
+	Exists(ctx context.Context, userId int, filePath string) bool
+	GetStatus(ctx context.Context, userId int) (string, error)
+	GetLog(ctx context.Context, userId int, limit int) ([]CommitInfo, error)
+	Reset(ctx context.Context, userId int) error
+	Checkout(ctx context.Context, userId int, branch string) error
+}
+
+type BookmarkSyncManager interface {
+	GetRepoDir(userId int) string
+	GetBookmarkFilePath(userId int) string
+	SerializeBookmarks(ctx context.Context, userId int) (*SyncedData, error)
+	WriteBookmarksToRepo(ctx context.Context, userId int) error
+	DeserializeBookmarks(ctx context.Context, userId int, data *SyncedData) error
+	ReadBookmarksFromRepo(ctx context.Context, userId int) (*SyncedData, error)
+	SyncBookmarksToRepo(ctx context.Context, userId int) error
+	SyncBookmarksFromRepo(ctx context.Context, userId int) error
+}
+
+type GitService interface {
+	ConfigManager
+	AuthManager
+	RepoManager
+	BookmarkSyncManager
 }
