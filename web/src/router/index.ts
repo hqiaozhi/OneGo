@@ -8,6 +8,12 @@ import { setupRouterGuards } from "./guards";
 const routes: Array<RouteRecordRaw> = [
   {
     path: "/",
+    name: "Index",
+    component: () => import("@/views/Index/Index.vue"),
+    meta: { title: "首页", hidden: true },
+  },
+  {
+    path: "/login",
     name: "Login",
     component: () => import("@/views/Login/LoginPage.vue"),
     meta: { title: "登录", hidden: true },

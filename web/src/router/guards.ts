@@ -27,7 +27,7 @@ export function setupRouterGuards(router: Router) {
 
     // 需要登录但未登录
     if (!isLoggedIn) {
-      next("/");
+      next("/login");
       return;
     }
 
