@@ -6,6 +6,7 @@ import (
 
 	"OneGo/internal/dao"
 	"OneGo/internal/model/entity"
+
 	"github.com/gogf/gf/v2/database/gdb"
 )
 
@@ -41,14 +42,9 @@ func (b *Bookmark) GetBookmarks(ctx context.Context, userId int, categoryId int,
 		model = model.Where(dao.Bookmarks.Columns().CategoryId, categoryId)
 	}
 
-	// 关键词搜索
+	// 关键词搜索 - 仅搜索书签名称
 	if keyword != "" {
-		model = model.Where(func(m *gdb.Model) *gdb.Model {
-			return m.WhereLike(dao.Bookmarks.Columns().Name, "%"+keyword+"%").
-				WhereOrLike(dao.Bookmarks.Columns().Description, "%"+keyword+"%").
-				WhereOrLike(dao.Bookmarks.Columns().Url, "%"+keyword+"%").
-				WhereOrLike(dao.Bookmarks.Columns().Tags, "%"+keyword+"%")
-		})
+		model = model.WhereLike(dao.Bookmarks.Columns().Name, "%"+keyword+"%")
 	}
 
 	// 标签筛选
@@ -80,14 +76,9 @@ func (b *Bookmark) GetBookmarks(ctx context.Context, userId int, categoryId int,
 func (b *Bookmark) GetPublicBookmarks(ctx context.Context, keyword string, tags string, sortBy string, sortOrder string, page int, pageSize int) (*GetBookmarksResult, error) {
 	model := dao.Bookmarks.Ctx(ctx).Where(dao.Bookmarks.Columns().IsPublic, 1)
 
-	// 关键词搜索
+	// 关键词搜索 - 仅搜索书签名称
 	if keyword != "" {
-		model = model.Where(func(m *gdb.Model) *gdb.Model {
-			return m.WhereLike(dao.Bookmarks.Columns().Name, "%"+keyword+"%").
-				WhereOrLike(dao.Bookmarks.Columns().Description, "%"+keyword+"%").
-				WhereOrLike(dao.Bookmarks.Columns().Url, "%"+keyword+"%").
-				WhereOrLike(dao.Bookmarks.Columns().Tags, "%"+keyword+"%")
-		})
+		model = model.WhereLike(dao.Bookmarks.Columns().Name, "%"+keyword+"%")
 	}
 
 	// 标签筛选

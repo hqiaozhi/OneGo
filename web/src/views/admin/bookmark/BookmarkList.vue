@@ -12,21 +12,24 @@
     </div>
 
     <div class="filter-bar">
-      <el-select v-model="filterCategory" placeholder="选择分类" clearable @change="loadBookmarks" style="width: 150px;">
+      <el-select v-model="filterCategory" placeholder="选择分类" clearable @change="handleCategoryChange" style="width: 150px;">
         <el-option label="全部" :value="''" />
         <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
       </el-select>
       <el-input
         v-model="keyword"
-        placeholder="搜索书签..."
+        placeholder="搜索书签名称..."
         clearable
-        @input="loadBookmarks"
+        @input="handleInput"
+        @keyup="handleKeyUp"
+        @clear="handleClear"
         class="search-input"
       />
+      <el-button type="primary" @click="doSearch">搜索</el-button>
       <el-button @click="loadBookmarks">刷新</el-button>
     </div>
 
-    <el-table :data="bookmarks" @selection-change="handleSelectionChange" style="width: 100%" class="bookmark-table">
+    <el-table v-loading="loading" :data="bookmarks" @selection-change="handleSelectionChange" style="width: 100%" class="bookmark-table">
       <el-table-column type="selection" width="55" />
       <el-table-column prop="name" label="名称" min-width="150">
         <template #default="{ row }">
@@ -249,7 +252,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { ref, computed, onMounted, watch } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { InfoFilled } from "@element-plus/icons-vue";
 import {
@@ -275,6 +278,10 @@ const total = ref(0);
 const bookmarks = ref<Bookmark[]>([]);
 const categories = ref<Category[]>([]);
 const selectedIds = ref<number[]>([]);
+const loading = ref(false);
+
+// 防抖定时器
+let debounceTimer: number | null = null;
 
 const canImport = computed(() => {
   if (importMode.value === "paste") {
@@ -329,6 +336,7 @@ const exportScope = ref<"selected" | "all">("all");
 const exportFormat = ref<"html" | "json" | "yaml">("json");
 
 const loadBookmarks = async () => {
+  loading.value = true;
   try {
     const res = await getBookmarksAPI({
       keyword: keyword.value,
@@ -340,7 +348,43 @@ const loadBookmarks = async () => {
     total.value = res.total;
   } catch {
     ElMessage.error("加载书签失败");
+  } finally {
+    loading.value = false;
   }
+};
+
+// 立即执行搜索（不防抖）
+const doSearch = () => {
+  page.value = 1;
+  loadBookmarks();
+};
+
+// 防抖搜索（用于输入时）
+const debouncedSearch = () => {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+  }
+  debounceTimer = window.setTimeout(() => {
+    doSearch();
+  }, 300);
+};
+
+// 处理输入事件
+const handleInput = () => {
+  debouncedSearch();
+};
+
+// 处理回车搜索
+const handleKeyUp = (e: KeyboardEvent) => {
+  if (e.key === 'Enter') {
+    doSearch();
+  }
+};
+
+// 处理分类变化
+const handleCategoryChange = () => {
+  page.value = 1;
+  loadBookmarks();
 };
 
 const loadCategories = async () => {
@@ -623,6 +667,21 @@ const getBlobType = (format: string) => {
       return "text/html";
   }
 };
+
+// 处理清空搜索
+const handleClear = () => {
+  keyword.value = "";
+  page.value = 1;
+  loadBookmarks();
+};
+
+// 监听关键词变化
+watch(keyword, (newVal) => {
+  if (newVal === "") {
+    page.value = 1;
+    loadBookmarks();
+  }
+});
 
 onMounted(() => {
   loadCategories();
