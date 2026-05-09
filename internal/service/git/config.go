@@ -15,7 +15,12 @@ func (git *Git) GetConfig(ctx context.Context, userId int) (*GitConfig, error) {
 	var config entity.GitConfigs
 	err := dao.GitConfigs.Ctx(ctx).Where(dao.GitConfigs.Columns().UserId, userId).Scan(&config)
 	if err != nil {
-		return nil, fmt.Errorf("get git config failed: %w", err)
+		// 如果没有找到记录，返回默认配置
+		return &GitConfig{
+			Branch:      "main",
+			AuthorName:  "OneGo",
+			AuthorEmail: "onego@example.com",
+		}, nil
 	}
 
 	if config.Id == 0 {

@@ -28,19 +28,20 @@ func (c *ControllerV1) GetBookmarks(ctx context.Context, req *v1.GetBookmarksReq
 	}
 	for _, item := range result.List {
 		res.List = append(res.List, &v1.Bookmark{
-			Id:          item.Id,
-			UserId:      item.UserId,
-			CategoryId:  item.CategoryId,
-			Name:        item.Name,
-			Url:         item.Url,
-			Description: item.Description,
-			Icon:        item.Icon,
-			Tags:        item.Tags,
-			VisitCount:  item.VisitCount,
-			IsPublic:    item.IsPublic,
-			Sort:        item.Sort,
-			CreatedAt:   item.CreatedAt,
-			UpdatedAt:   item.UpdatedAt,
+			Id:           item.Id,
+			UserId:       item.UserId,
+			CategoryId:   item.CategoryId,
+			CategoryName: item.CategoryName,
+			Name:         item.Name,
+			Url:          item.Url,
+			Description:  item.Description,
+			Icon:         item.Icon,
+			Tags:         item.Tags,
+			VisitCount:   item.VisitCount,
+			IsPublic:     item.IsPublic,
+			Sort:         item.Sort,
+			CreatedAt:    item.CreatedAt,
+			UpdatedAt:    item.UpdatedAt,
 		})
 	}
 	return res, nil

@@ -15,7 +15,7 @@ func (c *ControllerV1) ExportBookmarks(ctx context.Context, req *v1.ExportBookma
 		return nil, gerror.New("未登录")
 	}
 
-	result, err := c.bookmarkLogic.ExportBookmarks(ctx, int(userId), req.CategoryId, req.Format)
+	result, err := c.bookmarkLogic.ExportBookmarks(ctx, int(userId), req.CategoryId, req.Ids, req.Format)
 	if err != nil {
 		return nil, err
 	}

@@ -20,17 +20,18 @@ const (
 	htmlAttrSeparator = `"`
 )
 
-// ImportFromHTML 解析 Netscape 书签格式 HTML
+// ImportFromHTML 解析 Netscape 书签格式 HTML（包括 Google Chrome 格式）
 func (b *Bookmark) ImportFromHTML(data string) ([]*BookmarkInfo, error) {
 	var bookmarks []*BookmarkInfo
 	var errs []error
 
-	// 使用正则表达式提取书签
-	// 匹配格式: <DT><A HREF="url" ...>title</A>
-	// 可选的描述: <DD>description
-	anchorRegex := regexp.MustCompile(`<A[^>]*HREF=["']([^"']+)["'][^>]*>([^<]+)</A>`)
-	descriptionRegex := regexp.MustCompile(`<DD>([^<]*)`)
+	// 使用正则表达式提取书签（支持大小写不敏感）
+	// 匹配格式: <DT><A HREF="url" ...>title</A> 或 <dt><a href="url" ...>title</a>
+	// 支持 Google Chrome 的书签格式，可能有更多属性
+	anchorRegex := regexp.MustCompile(`(?i)<A[^>]*HREF=["']([^"']+)["'][^>]*>([^<]+)</A>`)
+	descriptionRegex := regexp.MustCompile(`(?i)<DD>([^<]*)`)
 
+	// 先尝试按行解析
 	lines := strings.Split(data, "\n")
 	for i := 0; i < len(lines); i++ {
 		line := strings.TrimSpace(lines[i])
@@ -43,6 +44,9 @@ func (b *Bookmark) ImportFromHTML(data string) ([]*BookmarkInfo, error) {
 		if len(anchorMatches) == 3 {
 			url := html.UnescapeString(strings.TrimSpace(anchorMatches[1]))
 			title := html.UnescapeString(strings.TrimSpace(anchorMatches[2]))
+
+			// 清理 URL（移除可能的反引号和多余空格）
+			url = strings.Trim(url, "`'\" \t\n\r")
 
 			// 尝试获取描述
 			var description string
@@ -65,6 +69,33 @@ func (b *Bookmark) ImportFromHTML(data string) ([]*BookmarkInfo, error) {
 			}
 
 			bookmarks = append(bookmarks, bookmark)
+		}
+	}
+
+	// 如果按行解析没有找到，尝试在整个文档中查找
+	if len(bookmarks) == 0 {
+		// 在整个内容中查找所有匹配的锚点标签
+		allMatches := anchorRegex.FindAllStringSubmatch(data, -1)
+		for _, match := range allMatches {
+			if len(match) == 3 {
+				url := html.UnescapeString(strings.TrimSpace(match[1]))
+				title := html.UnescapeString(strings.TrimSpace(match[2]))
+
+				// 清理 URL
+				url = strings.Trim(url, "`'\" \t\n\r")
+
+				// 从 URL 提取域名作为默认标签
+				tags := extractTagsFromURL(url)
+
+				bookmark := &BookmarkInfo{
+					Name:        title,
+					Url:         url,
+					Description: "",
+					Tags:        tags,
+				}
+
+				bookmarks = append(bookmarks, bookmark)
+			}
 		}
 	}
 

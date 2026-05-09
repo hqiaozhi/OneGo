@@ -121,11 +121,14 @@ type ExportResult struct {
 	Format   string
 }
 
-func (b *Bookmark) ExportBookmarks(ctx context.Context, userId int, categoryId int, format string) (*ExportResult, error) {
+func (b *Bookmark) ExportBookmarks(ctx context.Context, userId int, categoryId int, ids []int, format string) (*ExportResult, error) {
 	// 获取需要导出的书签
 	model := dao.Bookmarks.Ctx(ctx).Where(dao.Bookmarks.Columns().UserId, userId)
 	if categoryId > 0 {
 		model = model.Where(dao.Bookmarks.Columns().CategoryId, categoryId)
+	}
+	if len(ids) > 0 {
+		model = model.WhereIn(dao.Bookmarks.Columns().Id, ids)
 	}
 
 	var bookmarks []*entity.Bookmarks
@@ -202,6 +205,12 @@ func (b *Bookmark) ImportBookmarks(ctx context.Context, userId int, categoryId i
 		Errors:        []string{},
 	}
 
+	// 如果没有解析到任何书签，添加调试信息
+	if len(bookmarksToImport) == 0 {
+		result.Errors = append(result.Errors, fmt.Sprintf("未能解析到任何书签（格式: %s, 数据长度: %d)", format, len(data)))
+		return result, nil
+	}
+
 	for i, bookmark := range bookmarksToImport {
 		// 设置用户ID
 		bookmark.UserId = userId
@@ -227,17 +236,17 @@ func (b *Bookmark) ImportBookmarks(ctx context.Context, userId int, categoryId i
 			continue
 		}
 
-		// 创建书签
-		_, err = dao.Bookmarks.Ctx(ctx).Data(&entity.Bookmarks{
-			UserId:      userId,
-			CategoryId:  bookmark.CategoryId,
-			Name:        bookmark.Name,
-			Url:         bookmark.Url,
-			Description: bookmark.Description,
-			Icon:        bookmark.Icon,
-			Tags:        bookmark.Tags,
-			IsPublic:    0,
-			Sort:        i,
+		// 创建书签（不设置Id，让数据库自动生成）
+		_, err = dao.Bookmarks.Ctx(ctx).Data(g.Map{
+			dao.Bookmarks.Columns().UserId:      userId,
+			dao.Bookmarks.Columns().CategoryId:  bookmark.CategoryId,
+			dao.Bookmarks.Columns().Name:        bookmark.Name,
+			dao.Bookmarks.Columns().Url:         bookmark.Url,
+			dao.Bookmarks.Columns().Description: bookmark.Description,
+			dao.Bookmarks.Columns().Icon:        bookmark.Icon,
+			dao.Bookmarks.Columns().Tags:        bookmark.Tags,
+			dao.Bookmarks.Columns().IsPublic:    0,
+			dao.Bookmarks.Columns().Sort:        i,
 		}).Insert()
 
 		if err != nil {

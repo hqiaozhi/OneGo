@@ -5,34 +5,52 @@ import (
 )
 
 type Bookmark struct {
-	Id          int    `json:"id" dc:"书签ID"`
-	UserId      int    `json:"userId" dc:"用户ID"`
-	CategoryId  int    `json:"categoryId" dc:"分类ID"`
-	Name        string `json:"name" dc:"书签名称"`
-	Url         string `json:"url" dc:"链接地址"`
-	Description string `json:"description" dc:"描述"`
-	Icon        string `json:"icon" dc:"图标"`
-	Tags        string `json:"tags" dc:"标签"`
-	VisitCount  int    `json:"visitCount" dc:"访问次数"`
-	IsPublic    bool   `json:"isPublic" dc:"是否公开"`
-	Sort        int    `json:"sort" dc:"排序"`
-	CreatedAt   string `json:"createdAt" dc:"创建时间"`
-	UpdatedAt   string `json:"updatedAt" dc:"更新时间"`
+	Id           int    `json:"id" dc:"书签ID"`
+	UserId       int    `json:"userId" dc:"用户ID"`
+	CategoryId   int    `json:"categoryId" dc:"分类ID"`
+	CategoryName string `json:"categoryName" dc:"分类名称"`
+	Name         string `json:"name" dc:"书签名称"`
+	Url          string `json:"url" dc:"链接地址"`
+	Description  string `json:"description" dc:"描述"`
+	Icon         string `json:"icon" dc:"图标"`
+	Tags         string `json:"tags" dc:"标签"`
+	VisitCount   int    `json:"visitCount" dc:"访问次数"`
+	IsPublic     bool   `json:"isPublic" dc:"是否公开"`
+	Sort         int    `json:"sort" dc:"排序"`
+	CreatedAt    string `json:"createdAt" dc:"创建时间"`
+	UpdatedAt    string `json:"updatedAt" dc:"更新时间"`
 }
 
 type GetBookmarksReq struct {
-	g.Meta      `path:"bookmarks" method:"GET" tags:"Bookmark" summary:"获取书签列表"`
-	CategoryId  int    `json:"categoryId" dc:"分类ID"`
-	Keyword     string `json:"keyword" dc:"搜索关键词"`
-	Tags        string `json:"tags" dc:"标签筛选，多个标签用逗号分隔"`
-	IsPublic    bool   `json:"isPublic" dc:"是否公开"`
-	SortBy      string `json:"sortBy" dc:"排序字段：name,createdAt,visitCount"`
-	SortOrder   string `json:"sortOrder" dc:"排序方向：asc,desc"`
-	Page        int    `json:"page" dc:"页码"`
-	PageSize    int    `json:"pageSize" dc:"每页数量"`
+	g.Meta     `path:"bookmarks" method:"GET" tags:"Bookmark" summary:"获取书签列表"`
+	CategoryId int    `json:"categoryId" dc:"分类ID"`
+	Keyword    string `json:"keyword" dc:"搜索关键词"`
+	Tags       string `json:"tags" dc:"标签筛选，多个标签用逗号分隔"`
+	IsPublic   bool   `json:"isPublic" dc:"是否公开"`
+	SortBy     string `json:"sortBy" dc:"排序字段：name,createdAt,visitCount"`
+	SortOrder  string `json:"sortOrder" dc:"排序方向：asc,desc"`
+	Page       int    `json:"page" dc:"页码"`
+	PageSize   int    `json:"pageSize" dc:"每页数量"`
 }
 
 type GetBookmarksRes struct {
+	List     []*Bookmark `json:"list" dc:"书签列表"`
+	Total    int         `json:"total" dc:"总数"`
+	Page     int         `json:"page" dc:"当前页码"`
+	PageSize int         `json:"pageSize" dc:"每页数量"`
+}
+
+type GetPublicBookmarksReq struct {
+	g.Meta    `path:"bookmarks/public" method:"GET" tags:"Bookmark" summary:"获取公开书签列表"`
+	Keyword   string `json:"keyword" dc:"搜索关键词"`
+	Tags      string `json:"tags" dc:"标签筛选，多个标签用逗号分隔"`
+	SortBy    string `json:"sortBy" dc:"排序字段：name,createdAt,visitCount"`
+	SortOrder string `json:"sortOrder" dc:"排序方向：asc,desc"`
+	Page      int    `json:"page" dc:"页码"`
+	PageSize  int    `json:"pageSize" dc:"每页数量"`
+}
+
+type GetPublicBookmarksRes struct {
 	List     []*Bookmark `json:"list" dc:"书签列表"`
 	Total    int         `json:"total" dc:"总数"`
 	Page     int         `json:"page" dc:"当前页码"`
@@ -118,9 +136,10 @@ type BatchUpdateTagsRes struct {
 // ========== 导入导出 ==========
 
 type ExportBookmarksReq struct {
-	g.Meta      `path:"bookmarks/export" method:"GET" tags:"Bookmark" summary:"导出书签"`
-	CategoryId  int    `json:"categoryId" dc:"分类ID，0表示全部"`
-	Format      string `json:"format" dc:"格式：html,json,yaml"`
+	g.Meta     `path:"bookmarks/export" method:"POST" tags:"Bookmark" summary:"导出书签"`
+	CategoryId int    `json:"categoryId" dc:"分类ID，0表示全部"`
+	Ids        []int  `json:"ids" dc:"书签ID列表，为空表示导出全部"`
+	Format     string `json:"format" dc:"格式：html,json,yaml"`
 }
 
 type ExportBookmarksRes struct {
@@ -150,5 +169,5 @@ type FetchFaviconReq struct {
 }
 
 type FetchFaviconRes struct {
-	Icon string `json:"icon" dc:"图标数据（base64或URL）"`
+	Icon string `json:"icon" dc:"图标URL"`
 }

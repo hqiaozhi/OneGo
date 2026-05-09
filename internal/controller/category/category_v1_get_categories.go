@@ -3,19 +3,23 @@ package category
 import (
 	"context"
 
-	"github.com/gogf/gf/v2/errors/gerror"
-
 	"OneGo/api/category/v1"
 	"OneGo/internal/controller/auth"
+	"OneGo/internal/logic/category"
 )
 
 func (c *ControllerV1) GetCategories(ctx context.Context, req *v1.GetCategoriesReq) (res *v1.GetCategoriesRes, err error) {
 	userId := auth.GetUserIdFromContext(ctx)
+
+	var list []*category.CategoryInfo
 	if userId == 0 {
-		return nil, gerror.New("未登录")
+		// 未登录，返回公开书签的分类
+		list, err = c.categoryLogic.GetPublicCategories(ctx)
+	} else {
+		// 已登录，返回用户自己的分类
+		list, err = c.categoryLogic.GetCategories(ctx, int(userId))
 	}
 
-	list, err := c.categoryLogic.GetCategories(ctx, int(userId))
 	if err != nil {
 		return nil, err
 	}

@@ -12,6 +12,7 @@ import (
 
 type IBookmarkV1 interface {
 	GetBookmarks(ctx context.Context, req *v1.GetBookmarksReq) (res *v1.GetBookmarksRes, err error)
+	GetPublicBookmarks(ctx context.Context, req *v1.GetPublicBookmarksReq) (res *v1.GetPublicBookmarksRes, err error)
 	CreateBookmark(ctx context.Context, req *v1.CreateBookmarkReq) (res *v1.CreateBookmarkRes, err error)
 	UpdateBookmark(ctx context.Context, req *v1.UpdateBookmarkReq) (res *v1.UpdateBookmarkRes, err error)
 	DeleteBookmark(ctx context.Context, req *v1.DeleteBookmarkReq) (res *v1.DeleteBookmarkRes, err error)

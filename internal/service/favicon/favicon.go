@@ -2,12 +2,9 @@ package favicon
 
 import (
 	"context"
-	"encoding/base64"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
-	"path/filepath"
 	"strings"
 	"time"
 
@@ -23,12 +20,12 @@ func New(ctx context.Context) *FaviconService {
 	return &FaviconService{
 		ctx: ctx,
 		client: &http.Client{
-			Timeout: 10 * time.Second,
+			Timeout: 5 * time.Second,
 		},
 	}
 }
 
-// FetchFavicon 获取网站的favicon
+// FetchFavicon 获取网站的favicon URL
 func (s *FaviconService) FetchFavicon(websiteUrl string) (string, error) {
 	parsedUrl, err := url.Parse(websiteUrl)
 	if err != nil {
@@ -46,94 +43,59 @@ func (s *FaviconService) FetchFavicon(websiteUrl string) (string, error) {
 	}
 
 	for _, candidate := range candidates {
-		iconData, err := s.fetchIcon(candidate)
-		if err == nil {
-			g.Log().Infof(s.ctx, "favicon fetched from %s", candidate)
-			return iconData, nil
+		if s.checkIconExists(candidate) {
+			g.Log().Infof(s.ctx, "favicon found at %s", candidate)
+			return candidate, nil
 		}
-		g.Log().Warningf(s.ctx, "failed to fetch favicon from %s: %v", candidate, err)
+		g.Log().Debugf(s.ctx, "favicon not found at %s", candidate)
 	}
 
 	// 如果都失败了，尝试使用第三方服务
 	return s.tryThirdPartyFaviconService(baseUrl)
 }
 
-// fetchIcon 获取单个图标
-func (s *FaviconService) fetchIcon(iconUrl string) (string, error) {
-	resp, err := s.client.Get(iconUrl)
+// checkIconExists 检查图标是否存在
+func (s *FaviconService) checkIconExists(iconUrl string) bool {
+	req, err := http.NewRequestWithContext(s.ctx, "HEAD", iconUrl, nil)
 	if err != nil {
-		return "", err
+		return false
+	}
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return false
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("status code: %d", resp.StatusCode)
+		return false
 	}
 
 	// 检查Content-Type
 	contentType := resp.Header.Get("Content-Type")
 	if !strings.HasPrefix(contentType, "image/") && !strings.Contains(contentType, "octet-stream") {
-		return "", fmt.Errorf("not an image: %s", contentType)
+		return false
 	}
 
-	// 读取数据
-	data, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", err
-	}
-
-	// 限制大小（最大100KB）
-	if len(data) > 100*1024 {
-		return "", fmt.Errorf("image too large: %d bytes", len(data))
-	}
-
-	// 转换为base64
-	ext := filepath.Ext(iconUrl)
-	if ext == "" {
-		ext = ".ico"
-	}
-	mimeType := s.getMimeType(ext)
-
-	return fmt.Sprintf("data:%s;base64,%s", mimeType, base64.StdEncoding.EncodeToString(data)), nil
+	return true
 }
 
 // tryThirdPartyFaviconService 尝试第三方favicon服务
 func (s *FaviconService) tryThirdPartyFaviconService(baseUrl string) (string, error) {
-	// 使用 Google 的 favicon 服务
-	services := []string{
-		"https://www.google.com/s2/favicons?domain=%s&sz=64",
-		"https://favicone.com/%s.png",
-	}
-
 	parsedUrl, _ := url.Parse(baseUrl)
 	domain := parsedUrl.Host
 
-	for _, serviceFormat := range services {
-		serviceUrl := fmt.Sprintf(serviceFormat, domain)
-		iconData, err := s.fetchIcon(serviceUrl)
-		if err == nil {
-			return iconData, nil
-		}
-		g.Log().Warningf(s.ctx, "failed to fetch from service %s: %v", serviceUrl, err)
+	// 使用 Google 的 favicon 服务
+	serviceUrl := fmt.Sprintf("https://www.google.com/s2/favicons?domain=%s&sz=64", domain)
+	
+	// 检查第三方服务是否可用
+	if s.checkIconExists(serviceUrl) {
+		return serviceUrl, nil
 	}
 
-	return "", fmt.Errorf("failed to fetch favicon from all sources")
-}
-
-// getMimeType 获取文件扩展名对应的MIME类型
-func (s *FaviconService) getMimeType(ext string) string {
-	switch ext {
-	case ".ico":
-		return "image/x-icon"
-	case ".png":
-		return "image/png"
-	case ".svg":
-		return "image/svg+xml"
-	case ".jpg", ".jpeg":
-		return "image/jpeg"
-	case ".gif":
-		return "image/gif"
-	default:
-		return "image/x-icon"
-	}
+	// 使用 DuckDuckGo 的 favicon 服务
+	serviceUrl = fmt.Sprintf("https://icons.duckduckgo.com/ip3/%s.ico", domain)
+	
+	// 对于第三方服务，直接返回，不检查可用性
+	return serviceUrl, nil
 }

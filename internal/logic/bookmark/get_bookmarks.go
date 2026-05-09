@@ -10,19 +10,20 @@ import (
 )
 
 type BookmarkInfo struct {
-	Id          int    `json:"id"`
-	UserId      int    `json:"userId"`
-	CategoryId  int    `json:"categoryId"`
-	Name        string `json:"name"`
-	Url         string `json:"url"`
-	Description string `json:"description"`
-	Icon        string `json:"icon"`
-	Tags        string `json:"tags"`
-	VisitCount  int    `json:"visitCount"`
-	IsPublic    bool   `json:"isPublic"`
-	Sort        int    `json:"sort"`
-	CreatedAt   string `json:"createdAt"`
-	UpdatedAt   string `json:"updatedAt"`
+	Id           int    `json:"id"`
+	UserId       int    `json:"userId"`
+	CategoryId   int    `json:"categoryId"`
+	CategoryName string `json:"categoryName"`
+	Name         string `json:"name"`
+	Url          string `json:"url"`
+	Description  string `json:"description"`
+	Icon         string `json:"icon"`
+	Tags         string `json:"tags"`
+	VisitCount   int    `json:"visitCount"`
+	IsPublic     bool   `json:"isPublic"`
+	Sort         int    `json:"sort"`
+	CreatedAt    string `json:"createdAt"`
+	UpdatedAt    string `json:"updatedAt"`
 }
 
 type GetBookmarksResult struct {
@@ -73,18 +74,63 @@ func (b *Bookmark) GetBookmarks(ctx context.Context, userId int, categoryId int,
 		model = model.Where(dao.Bookmarks.Columns().IsPublic, 1)
 	}
 
-	// 获取总数
+	return b.queryBookmarks(model, sortBy, sortOrder, page, pageSize)
+}
+
+func (b *Bookmark) GetPublicBookmarks(ctx context.Context, keyword string, tags string, sortBy string, sortOrder string, page int, pageSize int) (*GetBookmarksResult, error) {
+	model := dao.Bookmarks.Ctx(ctx).Where(dao.Bookmarks.Columns().IsPublic, 1)
+
+	// 关键词搜索
+	if keyword != "" {
+		model = model.Where(func(m *gdb.Model) *gdb.Model {
+			return m.WhereLike(dao.Bookmarks.Columns().Name, "%"+keyword+"%").
+				WhereOrLike(dao.Bookmarks.Columns().Description, "%"+keyword+"%").
+				WhereOrLike(dao.Bookmarks.Columns().Url, "%"+keyword+"%").
+				WhereOrLike(dao.Bookmarks.Columns().Tags, "%"+keyword+"%")
+		})
+	}
+
+	// 标签筛选
+	if tags != "" {
+		tagList := strings.Split(tags, ",")
+		for i, tag := range tagList {
+			tagList[i] = strings.TrimSpace(tag)
+		}
+		if len(tagList) > 0 {
+			model = model.Where(func(m *gdb.Model) *gdb.Model {
+				for _, tag := range tagList {
+					if tag != "" {
+						m = m.WhereLike(dao.Bookmarks.Columns().Tags, "%"+tag+"%")
+					}
+				}
+				return m
+			})
+		}
+	}
+
+	return b.queryBookmarks(model, sortBy, sortOrder, page, pageSize)
+}
+
+func (b *Bookmark) queryBookmarks(model *gdb.Model, sortBy string, sortOrder string, page int, pageSize int) (*GetBookmarksResult, error) {
+	// 先获取总数（此时还没有 JOIN，避免 COUNT 语法错误）
 	total, err := model.Count()
 	if err != nil {
 		return nil, err
 	}
 
+	// 使用 LEFT JOIN 获取分类名称
+	model = model.LeftJoin("categories", "categories.id = bookmarks.category_id").
+		Fields(
+			"bookmarks.*",
+			"categories.name as category_name",
+		)
+
 	// 排序
 	if sortBy == "" {
-		sortBy = "sort"
+		sortBy = "visitCount"
 	}
 	if sortOrder == "" {
-		sortOrder = "asc"
+		sortOrder = "desc"
 	}
 
 	var orderStr string
@@ -96,7 +142,7 @@ func (b *Bookmark) GetBookmarks(ctx context.Context, userId int, categoryId int,
 	case "visitCount":
 		orderStr = dao.Bookmarks.Columns().VisitCount
 	default:
-		orderStr = dao.Bookmarks.Columns().Sort
+		orderStr = dao.Bookmarks.Columns().VisitCount
 	}
 
 	if sortOrder == "desc" {
@@ -104,20 +150,24 @@ func (b *Bookmark) GetBookmarks(ctx context.Context, userId int, categoryId int,
 	} else {
 		model = model.OrderAsc(orderStr)
 	}
-	model = model.OrderAsc(dao.Bookmarks.Columns().Id)
+	model = model.OrderDesc(dao.Bookmarks.Columns().Id)
 
 	// 分页
 	if page <= 0 {
 		page = 1
 	}
 	if pageSize <= 0 {
-		pageSize = 20
+		pageSize = 50
 	}
 	offset := (page - 1) * pageSize
 	model = model.Offset(offset).Limit(pageSize)
 
-	// 查询数据
-	var list []*entity.Bookmarks
+	// 查询数据（使用自定义 struct 来接收 join 结果）
+	type BookmarkWithCategory struct {
+		entity.Bookmarks
+		CategoryName string `json:"categoryName" orm:"category_name"`
+	}
+	var list []*BookmarkWithCategory
 	err = model.Scan(&list)
 	if err != nil {
 		return nil, err
@@ -134,19 +184,20 @@ func (b *Bookmark) GetBookmarks(ctx context.Context, userId int, categoryId int,
 			updatedAt = item.UpdatedAt.String()
 		}
 		result = append(result, &BookmarkInfo{
-			Id:          item.Id,
-			UserId:      item.UserId,
-			CategoryId:  item.CategoryId,
-			Name:        item.Name,
-			Url:         item.Url,
-			Description: item.Description,
-			Icon:        item.Icon,
-			Tags:        item.Tags,
-			VisitCount:  item.VisitCount,
-			IsPublic:    item.IsPublic == 1,
-			Sort:        item.Sort,
-			CreatedAt:   createdAt,
-			UpdatedAt:   updatedAt,
+			Id:           item.Id,
+			UserId:       item.UserId,
+			CategoryId:   item.CategoryId,
+			CategoryName: item.CategoryName,
+			Name:         item.Name,
+			Url:          item.Url,
+			Description:  item.Description,
+			Icon:         item.Icon,
+			Tags:         item.Tags,
+			VisitCount:   item.VisitCount,
+			IsPublic:     item.IsPublic == 1,
+			Sort:         item.Sort,
+			CreatedAt:    createdAt,
+			UpdatedAt:    updatedAt,
 		})
 	}
 

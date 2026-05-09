@@ -450,18 +450,21 @@ func (git *Git) Exists(ctx context.Context, userId int, filePath string) bool {
 
 func (git *Git) GetStatus(ctx context.Context, userId int) (string, error) {
 	if !git.IsRepoInitialized(ctx, userId) {
-		return "", fmt.Errorf("repo not initialized")
+		// 仓库未初始化时返回空状态
+		return "", nil
 	}
 
 	session := git.getSession(userId)
 	worktree, err := session.repo.Worktree()
 	if err != nil {
-		return "", fmt.Errorf("get worktree failed: %w", err)
+		// 获取工作区失败时也返回空状态
+		return "", nil
 	}
 
 	status, err := worktree.Status()
 	if err != nil {
-		return "", fmt.Errorf("get status failed: %w", err)
+		// 获取状态失败时也返回空状态
+		return "", nil
 	}
 
 	return status.String(), nil
@@ -469,7 +472,8 @@ func (git *Git) GetStatus(ctx context.Context, userId int) (string, error) {
 
 func (git *Git) GetLog(ctx context.Context, userId int, limit int) ([]CommitInfo, error) {
 	if !git.IsRepoInitialized(ctx, userId) {
-		return nil, fmt.Errorf("repo not initialized")
+		// 仓库未初始化时返回空列表
+		return []CommitInfo{}, nil
 	}
 
 	if limit <= 0 {
@@ -483,7 +487,8 @@ func (git *Git) GetLog(ctx context.Context, userId int, limit int) ([]CommitInfo
 
 	commits, err := session.repo.Log(logOpts)
 	if err != nil {
-		return nil, fmt.Errorf("get log failed: %w", err)
+		// 获取日志失败时也返回空列表
+		return []CommitInfo{}, nil
 	}
 	defer commits.Close()
 
