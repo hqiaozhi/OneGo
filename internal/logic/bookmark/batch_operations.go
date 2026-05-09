@@ -9,6 +9,7 @@ import (
 	"OneGo/internal/service/favicon"
 
 	"github.com/gogf/gf/v2/frame/g"
+	"github.com/gogf/gf/v2/os/gtime"
 )
 
 // ========== 批量操作 ==========
@@ -25,6 +26,18 @@ func (b *Bookmark) BatchDelete(ctx context.Context, userId int, ids []int) (*Bat
 	result, err := dao.Bookmarks.Ctx(ctx).
 		Where(dao.Bookmarks.Columns().UserId, userId).
 		WhereIn(dao.Bookmarks.Columns().Id, ids).
+		Delete()
+	if err != nil {
+		return nil, err
+	}
+
+	count, _ := result.RowsAffected()
+	return &BatchDeleteResult{DeletedCount: int(count)}, nil
+}
+
+func (b *Bookmark) DeleteAll(ctx context.Context, userId int) (*BatchDeleteResult, error) {
+	result, err := dao.Bookmarks.Ctx(ctx).
+		Where(dao.Bookmarks.Columns().UserId, userId).
 		Delete()
 	if err != nil {
 		return nil, err
@@ -113,6 +126,50 @@ func (b *Bookmark) FetchFavicon(ctx context.Context, userId int, url string) (*F
 	return &FetchFaviconResult{Icon: icon}, nil
 }
 
+// ========== 分类操作辅助函数 ==========
+
+// GetOrCreateCategory 获取或创建分类
+func (b *Bookmark) GetOrCreateCategory(ctx context.Context, userId int, categoryName string) (int, error) {
+	if categoryName == "" {
+		categoryName = "未分类"
+	}
+
+	// 先查找是否已存在
+	var category entity.Categories
+	err := dao.Categories.Ctx(ctx).
+		Where(dao.Categories.Columns().UserId, userId).
+		Where(dao.Categories.Columns().Name, categoryName).
+		Scan(&category)
+	
+	if err == nil && category.Id > 0 {
+		return category.Id, nil
+	}
+
+	// 如果不存在，创建新分类
+	// 先获取最大排序值
+	var maxSort int
+	_ = dao.Categories.Ctx(ctx).
+		Where(dao.Categories.Columns().UserId, userId).
+		Fields("IFNULL(MAX(sort), 0) as max_sort").
+		Scan(&maxSort)
+
+	result, err := dao.Categories.Ctx(ctx).Data(g.Map{
+		dao.Categories.Columns().UserId:    userId,
+		dao.Categories.Columns().Name:      categoryName,
+		dao.Categories.Columns().ParentId:  0,
+		dao.Categories.Columns().Sort:      maxSort + 1,
+		dao.Categories.Columns().CreatedAt: gtime.Now(),
+		dao.Categories.Columns().UpdatedAt: gtime.Now(),
+	}).Insert()
+	
+	if err != nil {
+		return 0, err
+	}
+	
+	id, _ := result.LastInsertId()
+	return int(id), nil
+}
+
 // ========== 导入导出 ==========
 
 type ExportResult struct {
@@ -122,8 +179,11 @@ type ExportResult struct {
 }
 
 func (b *Bookmark) ExportBookmarks(ctx context.Context, userId int, categoryId int, ids []int, format string) (*ExportResult, error) {
-	// 获取需要导出的书签
-	model := dao.Bookmarks.Ctx(ctx).Where(dao.Bookmarks.Columns().UserId, userId)
+	// 使用 LEFT JOIN 获取分类名称
+	model := dao.Bookmarks.Ctx(ctx).
+		LeftJoin("categories", "categories.id = bookmarks.category_id").
+		Where(dao.Bookmarks.Columns().UserId, userId)
+	
 	if categoryId > 0 {
 		model = model.Where(dao.Bookmarks.Columns().CategoryId, categoryId)
 	}
@@ -131,8 +191,15 @@ func (b *Bookmark) ExportBookmarks(ctx context.Context, userId int, categoryId i
 		model = model.WhereIn(dao.Bookmarks.Columns().Id, ids)
 	}
 
-	var bookmarks []*entity.Bookmarks
-	err := model.OrderAsc(dao.Bookmarks.Columns().Sort).OrderAsc(dao.Bookmarks.Columns().Id).Scan(&bookmarks)
+	type BookmarkWithCategory struct {
+		entity.Bookmarks
+		CategoryName string `orm:"category_name"`
+	}
+	var bookmarks []*BookmarkWithCategory
+	err := model.Fields("bookmarks.*", "categories.name as category_name").
+		OrderAsc(dao.Bookmarks.Columns().Sort).
+		OrderAsc(dao.Bookmarks.Columns().Id).
+		Scan(&bookmarks)
 	if err != nil {
 		return nil, err
 	}
@@ -145,11 +212,12 @@ func (b *Bookmark) ExportBookmarks(ctx context.Context, userId int, categoryId i
 	convertedBookmarks := make([]*entityBookmark, 0, len(bookmarks))
 	for _, bm := range bookmarks {
 		convertedBookmarks = append(convertedBookmarks, &entityBookmark{
-			Name:        bm.Name,
-			Url:         bm.Url,
-			Description: bm.Description,
-			Icon:        bm.Icon,
-			Tags:        bm.Tags,
+			Name:         bm.Name,
+			Url:          bm.Url,
+			Description:  bm.Description,
+			Icon:         bm.Icon,
+			Tags:         bm.Tags,
+			CategoryName: bm.CategoryName,
 		})
 	}
 
@@ -211,13 +279,44 @@ func (b *Bookmark) ImportBookmarks(ctx context.Context, userId int, categoryId i
 		return result, nil
 	}
 
+	// 缓存分类ID，避免重复查询
+	categoryCache := make(map[string]int)
+
 	for i, bookmark := range bookmarksToImport {
 		// 设置用户ID
 		bookmark.UserId = userId
 
-		// 设置分类ID
+		// 确定使用哪个分类
+		var targetCategoryId int
+		var categoryName string
+
+		// 优先使用用户选择的分类
 		if categoryId > 0 {
-			bookmark.CategoryId = categoryId
+			targetCategoryId = categoryId
+		} else if bookmark.CategoryName != "" {
+			// 使用书签自带的分类名称
+			categoryName = bookmark.CategoryName
+		} else {
+			// 没有分类，使用"未分类"
+			categoryName = "未分类"
+		}
+
+		// 如果需要通过分类名称获取或创建分类
+		if targetCategoryId == 0 && categoryName != "" {
+			// 先检查缓存
+			if cachedId, ok := categoryCache[categoryName]; ok {
+				targetCategoryId = cachedId
+			} else {
+				// 获取或创建分类
+				catId, err := b.GetOrCreateCategory(ctx, userId, categoryName)
+				if err != nil {
+					result.Errors = append(result.Errors, fmt.Sprintf("bookmark %d: create category failed: %v", i, err))
+					result.SkippedCount++
+					continue
+				}
+				targetCategoryId = catId
+				categoryCache[categoryName] = catId
+			}
 		}
 
 		// 检查URL是否已存在
@@ -239,7 +338,7 @@ func (b *Bookmark) ImportBookmarks(ctx context.Context, userId int, categoryId i
 		// 创建书签（不设置Id，让数据库自动生成）
 		_, err = dao.Bookmarks.Ctx(ctx).Data(g.Map{
 			dao.Bookmarks.Columns().UserId:      userId,
-			dao.Bookmarks.Columns().CategoryId:  bookmark.CategoryId,
+			dao.Bookmarks.Columns().CategoryId:  targetCategoryId,
 			dao.Bookmarks.Columns().Name:        bookmark.Name,
 			dao.Bookmarks.Columns().Url:         bookmark.Url,
 			dao.Bookmarks.Columns().Description: bookmark.Description,

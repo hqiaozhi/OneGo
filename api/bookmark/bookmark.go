@@ -18,6 +18,7 @@ type IBookmarkV1 interface {
 	DeleteBookmark(ctx context.Context, req *v1.DeleteBookmarkReq) (res *v1.DeleteBookmarkRes, err error)
 	VisitBookmark(ctx context.Context, req *v1.VisitBookmarkReq) (res *v1.VisitBookmarkRes, err error)
 	BatchDeleteBookmarks(ctx context.Context, req *v1.BatchDeleteBookmarksReq) (res *v1.BatchDeleteBookmarksRes, err error)
+	DeleteAllBookmarks(ctx context.Context, req *v1.DeleteAllBookmarksReq) (res *v1.DeleteAllBookmarksRes, err error)
 	BatchMoveBookmarks(ctx context.Context, req *v1.BatchMoveBookmarksReq) (res *v1.BatchMoveBookmarksRes, err error)
 	BatchUpdateTags(ctx context.Context, req *v1.BatchUpdateTagsReq) (res *v1.BatchUpdateTagsRes, err error)
 	ExportBookmarks(ctx context.Context, req *v1.ExportBookmarksReq) (res *v1.ExportBookmarksRes, err error)

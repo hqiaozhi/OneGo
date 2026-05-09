@@ -106,16 +106,24 @@ type VisitBookmarkRes struct{}
 
 type BatchDeleteBookmarksReq struct {
 	g.Meta `path:"bookmarks/batch/delete" method:"DELETE" tags:"Bookmark" summary:"批量删除书签"`
-	Ids    []int `json:"ids" v:"required|min:1" dc:"书签ID列表"`
+	Ids    []int `json:"ids" v:"required|length:1,1000" dc:"书签ID列表"`
 }
 
 type BatchDeleteBookmarksRes struct {
 	DeletedCount int `json:"deletedCount" dc:"删除数量"`
 }
 
+type DeleteAllBookmarksReq struct {
+	g.Meta `path:"bookmarks/all" method:"DELETE" tags:"Bookmark" summary:"删除所有书签"`
+}
+
+type DeleteAllBookmarksRes struct {
+	DeletedCount int `json:"deletedCount" dc:"删除数量"`
+}
+
 type BatchMoveBookmarksReq struct {
 	g.Meta        `path:"bookmarks/batch/move" method:"POST" tags:"Bookmark" summary:"批量移动书签"`
-	Ids           []int `json:"ids" v:"required|min:1" dc:"书签ID列表"`
+	Ids           []int `json:"ids" v:"required|length:1,1000" dc:"书签ID列表"`
 	NewCategoryId int   `json:"newCategoryId" v:"required" dc:"目标分类ID"`
 }
 
@@ -125,7 +133,7 @@ type BatchMoveBookmarksRes struct {
 
 type BatchUpdateTagsReq struct {
 	g.Meta `path:"bookmarks/batch/tags" method:"PUT" tags:"Bookmark" summary:"批量更新标签"`
-	Ids    []int  `json:"ids" v:"required|min:1" dc:"书签ID列表"`
+	Ids    []int  `json:"ids" v:"required|length:1,1000" dc:"书签ID列表"`
 	Tags   string `json:"tags" dc:"标签，多个用逗号分隔"`
 }
 

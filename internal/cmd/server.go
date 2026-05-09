@@ -4,6 +4,7 @@ import (
 	"OneGo/internal/controller/auth"
 	"OneGo/internal/controller/bookmark"
 	"OneGo/internal/controller/category"
+	"OneGo/internal/controller/daily"
 	"OneGo/internal/controller/git"
 	"OneGo/internal/controller/overview"
 	"OneGo/internal/controller/user"
@@ -60,6 +61,7 @@ func (m *CMD) runApp(ctx context.Context, cmd *cli.Command) error {
 			category.NewV1(),
 			bookmark.NewV1(),
 			overview.NewV1(),
+			daily.NewV1(),
 		)
 	})
 
