@@ -1,11 +1,11 @@
 import request, { BASE_API } from "./request";
 import type {
-	Bookmark,
 	BookmarkListParams,
 	BookmarkListResult,
 	CreateBookmarkParams,
 	UpdateBookmarkParams,
 	BatchDeleteParams,
+	DeleteResult,
 	BatchMoveParams,
 	BatchUpdateTagsParams,
 	ExportBookmarksParams,
@@ -72,16 +72,23 @@ export const getPublicBookmarksAPI = (params?: PublicBookmarksParams) => {
 };
 
 export const batchDeleteBookmarksAPI = (data: BatchDeleteParams) => {
-  return request({
-    url: `${BASE_API}/bookmarks/batch-delete`,
-    method: "post",
+  return request<DeleteResult>({
+    url: `${BASE_API}/bookmarks/batch/delete`,
+    method: "delete",
     data,
-  });
+  }) as unknown as Promise<DeleteResult>;
+};
+
+export const deleteAllBookmarksAPI = () => {
+  return request<DeleteResult>({
+    url: `${BASE_API}/bookmarks/all`,
+    method: "delete",
+  }) as unknown as Promise<DeleteResult>;
 };
 
 export const batchMoveBookmarksAPI = (data: BatchMoveParams) => {
   return request({
-    url: `${BASE_API}/bookmarks/batch-move`,
+    url: `${BASE_API}/bookmarks/batch/move`,
     method: "post",
     data,
   });
@@ -89,8 +96,8 @@ export const batchMoveBookmarksAPI = (data: BatchMoveParams) => {
 
 export const batchUpdateTagsAPI = (data: BatchUpdateTagsParams) => {
   return request({
-    url: `${BASE_API}/bookmarks/batch-update-tags`,
-    method: "post",
+    url: `${BASE_API}/bookmarks/batch/tags`,
+    method: "put",
     data,
   });
 };

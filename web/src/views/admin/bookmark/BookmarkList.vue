@@ -6,6 +6,8 @@
         <el-button type="primary" @click="handleCreate">新建书签</el-button>
         <el-button @click="handleImport">导入书签</el-button>
         <el-button @click="handleExport">导出书签</el-button>
+        <el-button type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">批量删除</el-button>
+        <el-button type="danger" @click="handleDeleteAll">全部删除</el-button>
       </div>
     </div>
 
@@ -76,15 +78,17 @@
       </el-table-column>
     </el-table>
 
-    <el-pagination
-      v-model:current-page="page"
-      v-model:page-size="pageSize"
-      :total="total"
-      :page-sizes="[10, 20, 50, 100]"
-      layout="total, sizes, prev, pager, next, jumper"
-      @current-change="loadBookmarks"
-      @size-change="loadBookmarks"
-    />
+    <div class="pagination-container">
+      <el-pagination
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next, jumper"
+        @current-change="loadBookmarks"
+        @size-change="loadBookmarks"
+      />
+    </div>
 
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑书签' : '新建书签'" width="500px">
       <el-form :model="form" label-width="80px">
@@ -119,13 +123,19 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="importDialogVisible" title="导入书签" width="600px">
+    <el-dialog v-model="importDialogVisible" title="导入书签" width="650px">
       <el-form label-width="80px">
         <el-form-item label="目标分类">
-          <el-select v-model="importCategoryId" placeholder="选择分类（可选）" clearable>
-            <el-option label="无分类" :value="0" />
+          <el-select v-model="importCategoryId" placeholder="选择分类（可选）" style="width: 100%;">
+            <el-option label="自动分类" :value="0" />
             <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
           </el-select>
+          <div class="form-tip">
+            <el-icon style="margin-right: 4px;"><InfoFilled /></el-icon>
+            <span style="font-size: 12px; color: #909399;">
+              选择"自动分类"时：将根据书签文件中的分类信息自动创建和分配分类；没有分类的书签将自动归类到"未分类"
+            </span>
+          </div>
         </el-form-item>
         <el-form-item label="导入方式">
           <el-radio-group v-model="importMode">
@@ -241,6 +251,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
+import { InfoFilled } from "@element-plus/icons-vue";
 import {
   getBookmarksAPI,
   createBookmarkAPI,
@@ -250,6 +261,8 @@ import {
   fetchFaviconAPI,
   exportBookmarksAPI,
   importBookmarksAPI,
+  batchDeleteBookmarksAPI,
+  deleteAllBookmarksAPI,
 } from "@/api/bookmark";
 import { getCategoriesAPI } from "@/api/category";
 import type { Bookmark, Category, FetchFaviconResult } from "@/types";
@@ -403,6 +416,40 @@ const handleDelete = async (row: Bookmark) => {
     });
     await deleteBookmarkAPI(row.id);
     ElMessage.success("删除成功");
+    loadBookmarks();
+  } catch (error: unknown) {
+    if (error !== "cancel") {
+      ElMessage.error("删除失败");
+    }
+  }
+};
+
+const handleBatchDelete = async () => {
+  try {
+    await ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个书签吗？`, "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
+    const res = await batchDeleteBookmarksAPI({ ids: selectedIds.value });
+    ElMessage.success(`批量删除成功，删除了 ${res.deletedCount} 个书签`);
+    loadBookmarks();
+  } catch (error: unknown) {
+    if (error !== "cancel") {
+      ElMessage.error("批量删除失败");
+    }
+  }
+};
+
+const handleDeleteAll = async () => {
+  try {
+    await ElMessageBox.confirm("确定要删除所有书签吗？此操作不可恢复！", "警告", {
+      confirmButtonText: "确定删除",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
+    const res = await deleteAllBookmarksAPI();
+    ElMessage.success(`成功删除 ${res.deletedCount} 个书签`);
     loadBookmarks();
   } catch (error: unknown) {
     if (error !== "cancel") {
@@ -632,5 +679,25 @@ onMounted(() => {
   border-radius: 4px;
   background: #f5f7fa;
   padding: 4px;
+}
+
+.pagination-container {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.form-tip {
+  display: flex;
+  align-items: flex-start;
+  margin-top: 8px;
+  padding: 8px 12px;
+  background-color: #ecf5ff;
+  border-radius: 4px;
+}
+
+.form-tip .el-icon {
+  color: #409eff;
+  margin-top: 2px;
 }
 </style>

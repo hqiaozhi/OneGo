@@ -52,9 +52,13 @@ export interface BatchDeleteParams {
   ids: number[];
 }
 
+export interface DeleteResult {
+  deletedCount: number;
+}
+
 export interface BatchMoveParams {
   ids: number[];
-  categoryId: number;
+  newCategoryId: number;
 }
 
 export interface BatchUpdateTagsParams {

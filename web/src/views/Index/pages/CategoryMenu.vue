@@ -55,27 +55,57 @@ const selectCategory = (categoryId: number | null) => {
   background: rgba(255, 255, 255, 0.12);
   backdrop-filter: blur(12px);
   border-radius: 10px;
-  padding: 8px;
+  padding: 8px 8px 8px 0;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  max-height: calc(100vh - 200px);
+  display: flex;
+  flex-direction: column;
+  overflow: visible;
 }
 
 .category-list {
   display: flex;
   flex-direction: column;
   gap: 2px;
+  overflow-y: auto;
+  overflow-x: visible;
+  flex: 1;
+  padding: 0 4px 0 8px;
+  
+  &::-webkit-scrollbar {
+    width: 6px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 3px;
+  }
+  
+  &:hover::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.3);
+  }
+  
+  &:hover::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.1);
+  }
 }
 
 .category-item {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: 6px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 0 6px 6px 0;
   cursor: pointer;
   color: rgba(255, 255, 255, 0.85);
   transition: all 0.2s;
   position: relative;
+  flex-shrink: 0;
   
   &:hover {
     background: rgba(255, 255, 255, 0.15);
@@ -95,6 +125,7 @@ const selectCategory = (categoryId: number | null) => {
       width: 3px;
       background: #409eff;
       border-radius: 0 6px 6px 0;
+      z-index: 10;
     }
   }
   
@@ -121,6 +152,20 @@ const selectCategory = (categoryId: number | null) => {
   background: rgba(255, 255, 255, 0.95);
   border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  
+  .category-list {
+    &::-webkit-scrollbar-thumb {
+      background: transparent;
+    }
+    
+    &:hover::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+    }
+    
+    &:hover::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+  }
   
   .category-item {
     color: #606266;

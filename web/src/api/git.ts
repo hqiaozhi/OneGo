@@ -1,9 +1,7 @@
 import request, { BASE_API } from "./request";
 import type {
-  GitConfig,
   GitConfigResult,
   GitStatus,
-  CommitInfo,
   GitHistoryResult,
   GitSyncParams,
   GitSyncResult,

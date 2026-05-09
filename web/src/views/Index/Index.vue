@@ -5,7 +5,7 @@
     :style="containerStyle"
   >
     <div class="main-wrapper">
-      <!-- 顶部标题区 -->
+      <!-- 顶部标题区 - 固定 -->
       <header class="header">
         <div class="header-left">
           <h1 class="title">OneGo</h1>
@@ -36,7 +36,7 @@
         </aside>
         
         <div class="content-wrapper">
-          <!-- 搜索区域 -->
+          <!-- 搜索区域 - 固定 -->
           <section class="search-section">
             <SearchBox 
               :bookmarks="bookmarks" 
@@ -45,8 +45,8 @@
             />
           </section>
           
-          <!-- 主内容区 -->
-          <main class="main-content">
+          <!-- 主内容区 - 可滑动 -->
+          <main class="main-content" ref="mainContentRef">
             <!-- 书签网格 -->
             <section class="content-area">
               <BookmarkGrid
@@ -98,6 +98,8 @@ const router = useRouter();
 const userStore = useUserStore();
 const indexSettings = useIndexSettingsStore();
 
+const mainContentRef = ref<HTMLElement | null>(null);
+
 const isLoggedIn = computed(() => !!userStore.token);
 const isDark = computed(() => indexSettings.settings.theme === "dark");
 
@@ -127,7 +129,7 @@ const filteredBookmarks = computed(() => {
   if (selectedCategoryId.value !== null) {
     result = result.filter((b) => b.categoryId === selectedCategoryId.value);
   } else {
-    // 选中“最近”时，按点击量倒序排序并只显示9个
+    // 选中"最近"时，按点击量倒序排序并只显示9个
     result = [...result].sort((a, b) => 
       b.visitCount - a.visitCount
     ).slice(0, 9);
@@ -179,26 +181,32 @@ const goToAdmin = () => {
 };
 
 const scrollToTop = () => {
-  window.scrollTo({
-    top: 0,
-    behavior: "smooth"
-  });
+  if (mainContentRef.value) {
+    mainContentRef.value.scrollTo({
+      top: 0,
+      behavior: "smooth"
+    });
+  }
 };
 
 const scrollToBottom = () => {
-  window.scrollTo({
-    top: document.documentElement.scrollHeight,
-    behavior: "smooth"
-  });
+  if (mainContentRef.value) {
+    mainContentRef.value.scrollTo({
+      top: mainContentRef.value.scrollHeight,
+      behavior: "smooth"
+    });
+  }
 };
 
 const checkScroll = () => {
   // 使用 requestAnimationFrame 确保在DOM更新后检查
   requestAnimationFrame(() => {
-    const documentHeight = document.documentElement.scrollHeight;
-    const viewportHeight = window.innerHeight;
-    // 检查是否有滚动条（文档高度大于视口高度）
-    showScrollButtons.value = documentHeight > viewportHeight + 1;
+    if (mainContentRef.value) {
+      const scrollHeight = mainContentRef.value.scrollHeight;
+      const clientHeight = mainContentRef.value.clientHeight;
+      // 检查是否有滚动条（内容高度大于可视高度）
+      showScrollButtons.value = scrollHeight > clientHeight + 1;
+    }
   });
 };
 
@@ -206,22 +214,18 @@ onMounted(() => {
   loadBookmarks();
   loadCategories();
   // 初始检查
-  checkScroll();
-  // 添加滚动和 resize 事件监听
-  window.addEventListener("scroll", checkScroll);
-  window.addEventListener("resize", checkScroll);
+  setTimeout(checkScroll, 100);
 });
 
 onUnmounted(() => {
-  // 清理事件监听
-  window.removeEventListener("scroll", checkScroll);
-  window.removeEventListener("resize", checkScroll);
+  // 清理
 });
 </script>
 
 <style lang="scss" scoped>
 .index-container {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   padding: 20px;
   background-size: cover;
   background-position: center;
@@ -273,15 +277,18 @@ onUnmounted(() => {
 .main-wrapper {
   max-width: 1400px;
   margin: 0 auto;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
 }
 
 .header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 30px;
   flex-wrap: wrap;
   gap: 20px;
+  flex-shrink: 0;
 }
 
 .header-left {
@@ -330,35 +337,67 @@ onUnmounted(() => {
   }
 }
 
-
-
 .content-layout {
   display: flex;
   justify-content: center;
   align-items: flex-start;
+  flex: 1;
+  overflow: hidden;
+  min-height: 0;
+  padding-top: 80px;
 }
 
 .sidebar-float {
   position: sticky;
-  top: 120px;
-  width: 200px;
+  top: 40px;
+  width: 180px;
   z-index: 100;
   transform: translateX(calc(-100% - 20px));
-  margin-right: -200px;
+  margin-right: -180px;
+  margin-bottom: 40px;
 }
 
 .content-wrapper {
   width: 100%;
   max-width: 1000px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
 }
 
 .search-section {
-  margin-bottom: 40px;
+  flex-shrink: 0;
+  padding-bottom: 20px;
 }
 
 .main-content {
-  display: flex;
-  justify-content: center;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  min-height: 0;
+  padding-bottom: 20px;
+  
+  &::-webkit-scrollbar {
+    width: 8px;
+  }
+  
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  
+  &::-webkit-scrollbar-thumb {
+    background: transparent;
+    border-radius: 4px;
+  }
+  
+  &:hover::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+  }
+  
+  &:hover::-webkit-scrollbar-track {
+    background: rgba(255, 255, 255, 0.05);
+  }
 }
 
 .content-area {
@@ -411,5 +450,20 @@ onUnmounted(() => {
   }
 }
 
-
+// 亮色主题的滚动条样式
+.theme-light {
+  .main-content {
+    &::-webkit-scrollbar-thumb {
+      background: transparent;
+    }
+    
+    &:hover::-webkit-scrollbar-thumb {
+      background: rgba(0, 0, 0, 0.15);
+    }
+    
+    &:hover::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.05);
+    }
+  }
+}
 </style>

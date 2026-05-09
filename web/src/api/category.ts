@@ -1,6 +1,5 @@
 import request, { BASE_API } from "./request";
 import type {
-  Category,
   CategoryListResult,
   CreateCategoryParams,
   UpdateCategoryParams,
