@@ -18,6 +18,7 @@ type GitConfigs struct {
 	PrivateKey  any         //
 	PublicKey   any         //
 	Branch      any         //
+	Path        any         //
 	AuthorName  any         //
 	AuthorEmail any         //
 	LastSyncAt  *gtime.Time //

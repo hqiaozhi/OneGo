@@ -9,6 +9,7 @@ type GitConfig struct {
 	PrivateKey  string `json:"private_key"`
 	PublicKey   string `json:"public_key"`
 	Branch      string `json:"branch"`
+	Path        string `json:"path"`
 	AuthorName  string `json:"author_name"`
 	AuthorEmail string `json:"author_email"`
 }
@@ -30,10 +31,11 @@ type ConfigManager interface {
 	SetAuthor(ctx context.Context, userId int, name, email string) error
 	GetAuthorName(ctx context.Context, userId int) (string, error)
 	GetAuthorEmail(ctx context.Context, userId int) (string, error)
+	TestConnection(ctx context.Context, userId int, repoURL string) error
 }
 
 type AuthManager interface {
-	GenerateSSHKey(ctx context.Context, userId int) error
+	GenerateSSHKey(ctx context.Context, userId int, authorName, authorEmail string) (string, string, error)
 	GetPublicKey(ctx context.Context, userId int) (string, error)
 	GetPrivateKey(ctx context.Context, userId int) (string, error)
 }
@@ -43,6 +45,7 @@ type RepoManager interface {
 	Pull(ctx context.Context, userId int) error
 	Push(ctx context.Context, userId int, message string) error
 	Add(ctx context.Context, userId int, filePath string) error
+	RemoveFromGit(ctx context.Context, userId int, filePath string) error
 	Commit(ctx context.Context, userId int, message string) error
 	InitRepo(ctx context.Context, userId int) error
 	IsRepoInitialized(ctx context.Context, userId int) bool
@@ -66,7 +69,7 @@ type RepoManager interface {
 
 type BookmarkSyncManager interface {
 	GetRepoDir(userId int) string
-	GetBookmarkFilePath(userId int) string
+	GetBookmarkFilePath(ctx context.Context, userId int) (string, error)
 	SerializeBookmarks(ctx context.Context, userId int) (*SyncedData, error)
 	WriteBookmarksToRepo(ctx context.Context, userId int) error
 	DeserializeBookmarks(ctx context.Context, userId int, data *SyncedData) error
@@ -75,9 +78,15 @@ type BookmarkSyncManager interface {
 	SyncBookmarksFromRepo(ctx context.Context, userId int) error
 }
 
+type AutoSyncManager interface {
+	StartAutoSync()
+	StopAutoSync()
+}
+
 type GitService interface {
 	ConfigManager
 	AuthManager
 	RepoManager
 	BookmarkSyncManager
+	AutoSyncManager
 }

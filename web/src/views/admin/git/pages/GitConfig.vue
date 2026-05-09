@@ -1,10 +1,5 @@
 <template>
   <el-card class="config-card">
-    <template #header>
-      <div class="card-header">
-        <span>Git 配置</span>
-      </div>
-    </template>
     <el-form 
       ref="formRef"
       :model="config" 
@@ -12,16 +7,19 @@
       label-width="120px"
     >
       <el-form-item label="仓库地址" prop="repoUrl">
-        <el-input v-model="config.repoUrl" placeholder="请输入Git仓库地址" />
+        <el-input v-model="config.repoUrl" placeholder="请输入Git仓库地址" @input="resetConnectionStatus" />
       </el-form-item>
       <el-form-item label="分支" prop="branch">
-        <el-input v-model="config.branch" placeholder="main" />
+        <el-input v-model="config.branch" placeholder="main" @input="resetConnectionStatus" />
+      </el-form-item>
+      <el-form-item label="仓库路径" prop="path">
+        <el-input v-model="config.path" placeholder="/" @input="resetConnectionStatus" />
       </el-form-item>
       <el-form-item label="作者名称" prop="authorName">
-        <el-input v-model="config.authorName" placeholder="请输入作者名称" />
+        <el-input v-model="config.authorName" placeholder="请输入作者名称" @input="resetConnectionStatus" />
       </el-form-item>
       <el-form-item label="作者邮箱" prop="authorEmail">
-        <el-input v-model="config.authorEmail" placeholder="请输入作者邮箱" />
+        <el-input v-model="config.authorEmail" placeholder="请输入作者邮箱" @input="resetConnectionStatus" />
       </el-form-item>
       <el-divider content-position="left">SSH 密钥配置</el-divider>
       <el-form-item label="公钥">
@@ -29,10 +27,16 @@
           <template #header>
             <div class="public-key-header">
               <span>SSH 公钥</span>
-              <el-button size="small" type="primary" @click="copyPublicKey">
-                <el-icon><DocumentCopy /></el-icon>
-                复制
-              </el-button>
+              <div>
+                <el-button size="small" @click="handleGenerateSSHKey" :loading="isGeneratingKey">
+                  <el-icon><Refresh /></el-icon>
+                  重置SSH密钥
+                </el-button>
+                <el-button size="small" type="primary" @click="copyPublicKey">
+                  <el-icon><DocumentCopy /></el-icon>
+                  复制
+                </el-button>
+              </div>
             </div>
           </template>
           <pre class="public-key-content">{{ displayPublicKey }}</pre>
@@ -44,38 +48,39 @@
         </div>
       </el-form-item>
       <el-form-item>
-        <el-button type="primary" @click="handleUpdateConfig">更新配置</el-button>
-        <el-button @click="handleGenerateSSHKey">
-          <el-icon><Refresh /></el-icon>
-          重置SSH密钥
-        </el-button>
+        <el-button @click="handleTestConnection" :loading="isTestingConnection">测试连接</el-button>
+        <el-button type="primary" @click="handleSaveConfig" :loading="isSaving" :disabled="!connectionTested">保存</el-button>
       </el-form-item>
     </el-form>
   </el-card>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, nextTick } from "vue";
+import { ref, computed, onMounted } from "vue";
 import { ElMessage, ElMessageBox, type FormInstance, type FormRules } from "element-plus";
 import { DocumentCopy, Refresh } from "@element-plus/icons-vue";
 import {
   getGitConfigAPI,
   updateGitConfigAPI,
   generateSSHKeyAPI,
+  testGitConnectionAPI,
 } from "@/api/git";
 import type { GitConfig } from "@/types/git";
 
 const formRef = ref<FormInstance>();
 const config = ref<GitConfig>({
   repoUrl: "",
-  privateKey: "",
   publicKey: "",
   branch: "main",
+  path: "",
   authorName: "",
   authorEmail: "",
 });
 
-const isGeneratingKey = ref(false); // 防止重复生成
+const isGeneratingKey = ref(false);
+const isTestingConnection = ref(false);
+const isSaving = ref(false);
+const connectionTested = ref(false);
 
 const displayPublicKey = computed(() => {
   if (!config.value.publicKey || config.value.publicKey.trim() === '') {
@@ -84,15 +89,14 @@ const displayPublicKey = computed(() => {
   return config.value.publicKey;
 });
 
-const validateEmail = (rule: any, value: string, callback: any) => {
+const validateEmail = (_rule: unknown, value: string) => {
   const emailReg = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   if (!value) {
-    callback(new Error('请输入作者邮箱'));
+    return new Error('请输入作者邮箱');
   } else if (!emailReg.test(value)) {
-    callback(new Error('请输入正确的邮箱格式'));
-  } else {
-    callback();
+    return new Error('请输入正确的邮箱格式');
   }
+  return true;
 };
 
 const rules = ref<FormRules>({
@@ -107,12 +111,15 @@ const rules = ref<FormRules>({
   ],
 });
 
+const resetConnectionStatus = () => {
+  connectionTested.value = false;
+};
+
 const loadGitConfig = async () => {
   try {
     const res = await getGitConfigAPI();
     config.value = { ...res.config };
     
-    // 如果没有公钥且不在生成中，自动生成一个
     if (!config.value.publicKey || config.value.publicKey.trim() === '') {
       if (!isGeneratingKey.value) {
         await autoGenerateSSHKey();
@@ -126,12 +133,17 @@ const loadGitConfig = async () => {
 const autoGenerateSSHKey = async () => {
   isGeneratingKey.value = true;
   try {
-    const res = await generateSSHKeyAPI();
-    // 直接更新公钥，不再调用 loadGitConfig 避免递归
-    if (res && res.publicKey) {
+    const res = await generateSSHKeyAPI({
+      authorName: config.value.authorName,
+      authorEmail: config.value.authorEmail,
+    });
+    console.log("Generated public key:", {
+      publicKeyLength: res?.publicKey?.length || 0,
+    });
+    if (res) {
+      // 只更新公钥，私钥由后端保存到数据库
       config.value.publicKey = res.publicKey;
-      // 强制更新响应
-      await nextTick();
+      resetConnectionStatus();
     }
   } catch {
     // 自动生成失败不用提示错误
@@ -154,20 +166,64 @@ const copyPublicKey = async () => {
   }
 };
 
-const handleUpdateConfig = async () => {
+const handleTestConnection = async () => {
+  if (!config.value.repoUrl) {
+    ElMessage.warning("请先填写仓库地址");
+    return;
+  }
+
+  isTestingConnection.value = true;
+  connectionTested.value = false;
+  try {
+    const res = await testGitConnectionAPI({
+      repoUrl: config.value.repoUrl,
+    });
+    
+    if (res.success) {
+      ElMessage.success(res.message);
+      connectionTested.value = true;
+    } else {
+      ElMessage.error(res.message);
+      connectionTested.value = false;
+    }
+  } catch (error: unknown) {
+    const err = error as { message?: string };
+    ElMessage.error(err?.message || "测试连接失败");
+    connectionTested.value = false;
+  } finally {
+    isTestingConnection.value = false;
+  }
+};
+
+const handleSaveConfig = async () => {
   if (!formRef.value) return;
+  if (!connectionTested.value) {
+    ElMessage.warning("请先测试连接");
+    return;
+  }
   try {
     await formRef.value.validate();
-    await updateGitConfigAPI({
-      repoUrl: config.value.repoUrl,
-      branch: config.value.branch,
-      authorName: config.value.authorName,
-      authorEmail: config.value.authorEmail,
-    });
-    ElMessage.success("更新成功");
-  } catch (error: any) {
+    
+    if (!config.value.publicKey || config.value.publicKey.trim() === '') {
+      await autoGenerateSSHKey();
+    }
+    
+    isSaving.value = true;
+    try {
+      await updateGitConfigAPI({
+        repoUrl: config.value.repoUrl,
+        branch: config.value.branch,
+        path: config.value.path,
+        authorName: config.value.authorName,
+        authorEmail: config.value.authorEmail,
+      });
+      ElMessage.success("保存成功");
+    } finally {
+      isSaving.value = false;
+    }
+  } catch (error: unknown) {
     if (error !== false) {
-      ElMessage.error("更新失败");
+      ElMessage.error("保存失败");
     }
   }
 };
@@ -179,17 +235,23 @@ const handleGenerateSSHKey = async () => {
       cancelButtonText: "取消",
       type: "warning",
     });
-    const res = await generateSSHKeyAPI();
-    if (res && res.publicKey) {
+    isGeneratingKey.value = true;
+    const res = await generateSSHKeyAPI({
+      authorName: config.value.authorName,
+      authorEmail: config.value.authorEmail,
+    });
+    if (res) {
+      // 只更新公钥，私钥由后端保存到数据库
       config.value.publicKey = res.publicKey;
-      // 强制更新响应
-      await nextTick();
+      resetConnectionStatus();
     }
     ElMessage.success("SSH密钥重置成功，请将新公钥添加到Git仓库");
   } catch (error: unknown) {
     if (error !== "cancel") {
       ElMessage.error("重置失败");
     }
+  } finally {
+    isGeneratingKey.value = false;
   }
 };
 
@@ -201,12 +263,6 @@ onMounted(() => {
 <style scoped>
 .config-card {
   margin-bottom: 20px;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 
 .public-key-card {

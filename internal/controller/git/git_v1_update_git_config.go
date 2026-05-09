@@ -15,7 +15,7 @@ func (c *ControllerV1) UpdateGitConfig(ctx context.Context, req *v1.UpdateGitCon
 		return nil, gerror.New("未登录")
 	}
 
-	err = c.gitLogic.UpdateGitConfig(ctx, int(userId), req.RepoURL, req.Branch, req.AuthorName, req.AuthorEmail)
+	err = c.gitLogic.UpdateGitConfig(ctx, int(userId), req.RepoURL, req.Branch, req.Path, req.AuthorName, req.AuthorEmail)
 	if err != nil {
 		return nil, err
 	}

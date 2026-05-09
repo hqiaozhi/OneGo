@@ -1,8 +1,8 @@
 export interface GitConfig {
   repoUrl: string;
-  privateKey: string;
   publicKey: string;
   branch: string;
+  path: string;
   authorName: string;
   authorEmail: string;
 }
@@ -44,10 +44,25 @@ export interface GitRollbackParams {
 export interface UpdateGitConfigParams {
   repoUrl?: string;
   branch?: string;
+  path?: string;
   authorName?: string;
   authorEmail?: string;
 }
 
 export interface GenerateSSHKeyResult {
   publicKey: string;
+}
+
+export interface GenerateSSHKeyParams {
+  authorName?: string;
+  authorEmail?: string;
+}
+
+export interface TestGitConnectionParams {
+  repoUrl: string;
+}
+
+export interface TestGitConnectionResult {
+  success: boolean;
+  message: string;
 }

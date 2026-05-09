@@ -22,6 +22,9 @@ import (
 func (m *CMD) runApp(ctx context.Context, cmd *cli.Command) error {
 	service.NewService(ctx, cmd)
 
+	// 启动 git 自动同步
+	service.SVC.Git.StartAutoSync()
+
 	s := g.Server()
 	s.SetAddr(cmd.String("addr"))
 	m.SetServer(s)

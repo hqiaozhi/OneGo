@@ -1,15 +1,16 @@
 <template>
   <el-card class="history-card">
-    <template #header>
-      <div class="card-header">
-        <span>提交历史</span>
-        <el-button size="small" @click="loadGitHistory">刷新</el-button>
-      </div>
-    </template>
+    <div class="card-header">
+      <el-button size="small" @click="loadGitHistory">刷新</el-button>
+    </div>
     <el-table :data="history" style="width: 100%">
-      <el-table-column prop="hash" label="Hash" width="100" />
+      <el-table-column prop="hash" label="Hash" width="100">
+        <template #default="{ row }">
+          <span>{{ row.hash.slice(0, 8) }}</span>
+        </template>
+      </el-table-column>
       <el-table-column prop="message" label="信息" />
-      <el-table-column prop="author" label="作者" width="150" />
+      <el-table-column prop="author" label="作者" width="250" />
       <el-table-column prop="time" label="时间" width="180" />
       <el-table-column label="操作" width="100">
         <template #default="{ row }">
@@ -75,7 +76,8 @@ defineExpose({
 
 .card-header {
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
+  margin-bottom: 16px;
 }
 </style>

@@ -15,7 +15,7 @@ func (c *ControllerV1) GenerateSSHKey(ctx context.Context, req *v1.GenerateSSHKe
 		return nil, gerror.New("未登录")
 	}
 
-	publicKey, err := c.gitLogic.GenerateSSHKey(ctx, int(userId))
+	publicKey, _, err := c.gitLogic.GenerateSSHKey(ctx, int(userId), req.AuthorName, req.AuthorEmail)
 	if err != nil {
 		return nil, err
 	}

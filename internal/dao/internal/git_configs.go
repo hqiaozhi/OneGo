@@ -27,6 +27,7 @@ type GitConfigsColumns struct {
 	PrivateKey  string //
 	PublicKey   string //
 	Branch      string //
+	Path        string //
 	AuthorName  string //
 	AuthorEmail string //
 	LastSyncAt  string //
@@ -42,6 +43,7 @@ var gitConfigsColumns = GitConfigsColumns{
 	PrivateKey:  "private_key",
 	PublicKey:   "public_key",
 	Branch:      "branch",
+	Path:        "path",
 	AuthorName:  "author_name",
 	AuthorEmail: "author_email",
 	LastSyncAt:  "last_sync_at",

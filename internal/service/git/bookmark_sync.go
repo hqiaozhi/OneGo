@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 
 	"OneGo/internal/dao"
@@ -47,9 +46,28 @@ func (git *Git) GetRepoDir(userId int) string {
 	return filepath.Join(workDir, "repos", fmt.Sprintf("user_%d", userId))
 }
 
-func (git *Git) GetBookmarkFilePath(userId int) string {
-	repoDir := git.GetRepoDir(userId)
-	return filepath.Join(repoDir, "bookmarks.yaml")
+func (git *Git) GetBookmarkFilePath(ctx context.Context, userId int) (string, error) {
+	config, err := git.GetConfig(ctx, userId)
+	if err != nil {
+		return "", err
+	}
+	if config.Path == "" || config.Path == "/" {
+		return "bookmarks.yaml", nil
+	}
+	// Git 总是使用 / 作为路径分隔符
+	path := config.Path
+	// 移除开头的 /
+	if len(path) > 0 && path[0] == '/' {
+		path = path[1:]
+	}
+	// 移除结尾的 /
+	if len(path) > 0 && path[len(path)-1] == '/' {
+		path = path[:len(path)-1]
+	}
+	if path == "" {
+		return "bookmarks.yaml", nil
+	}
+	return path + "/bookmarks.yaml", nil
 }
 
 func (git *Git) SerializeBookmarks(ctx context.Context, userId int) (*SyncedData, error) {
@@ -105,23 +123,22 @@ func (git *Git) WriteBookmarksToRepo(ctx context.Context, userId int) error {
 		return err
 	}
 
-	filePath := git.GetBookmarkFilePath(userId)
-	fileDir := filepath.Dir(filePath)
-	if err := os.MkdirAll(fileDir, 0755); err != nil {
-		return fmt.Errorf("create dir failed: %w", err)
-	}
-
 	yamlData, err := yaml.Marshal(data)
 	if err != nil {
 		return fmt.Errorf("marshal yaml failed: %w", err)
 	}
 
-	err = os.WriteFile(filePath, yamlData, 0644)
+	filePath, err := git.GetBookmarkFilePath(ctx, userId)
+	if err != nil {
+		return err
+	}
+
+	err = git.WriteFile(ctx, userId, filePath, yamlData)
 	if err != nil {
 		return fmt.Errorf("write file failed: %w", err)
 	}
 
-	g.Log().Infof(ctx, "Bookmarks written to %s", filePath)
+	g.Log().Infof(ctx, "Bookmarks written to memory for user %d at path: %s", userId, filePath)
 	return nil
 }
 
@@ -139,14 +156,13 @@ func (git *Git) DeserializeBookmarks(ctx context.Context, userId int, data *Sync
 
 	// 插入新分类
 	for _, c := range data.Categories {
-		category := &entity.Categories{
-			UserId:   userId,
-			ParentId: c.ParentId,
-			Name:     c.Name,
-			Icon:     c.Icon,
-			Sort:     c.Sort,
-		}
-		result, err := dao.Categories.Ctx(ctx).Data(category).Insert()
+		result, err := dao.Categories.Ctx(ctx).Data(map[string]interface{}{
+			dao.Categories.Columns().UserId:   userId,
+			dao.Categories.Columns().ParentId: c.ParentId,
+			dao.Categories.Columns().Name:     c.Name,
+			dao.Categories.Columns().Icon:     c.Icon,
+			dao.Categories.Columns().Sort:     c.Sort,
+		}).Insert()
 		if err != nil {
 			return fmt.Errorf("insert category failed: %w", err)
 		}
@@ -167,19 +183,18 @@ func (git *Git) DeserializeBookmarks(ctx context.Context, userId int, data *Sync
 			newCategoryId = b.CategoryId
 		}
 
-		bookmark := &entity.Bookmarks{
-			UserId:      userId,
-			CategoryId:  newCategoryId,
-			Name:        b.Name,
-			Url:         b.Url,
-			Description: b.Description,
-			Icon:        b.Icon,
-			Tags:        b.Tags,
-			VisitCount:  b.VisitCount,
-			IsPublic:    b.IsPublic,
-			Sort:        b.Sort,
-		}
-		_, err := dao.Bookmarks.Ctx(ctx).Data(bookmark).Insert()
+		_, err := dao.Bookmarks.Ctx(ctx).Data(map[string]interface{}{
+			dao.Bookmarks.Columns().UserId:      userId,
+			dao.Bookmarks.Columns().CategoryId:  newCategoryId,
+			dao.Bookmarks.Columns().Name:        b.Name,
+			dao.Bookmarks.Columns().Url:         b.Url,
+			dao.Bookmarks.Columns().Description: b.Description,
+			dao.Bookmarks.Columns().Icon:        b.Icon,
+			dao.Bookmarks.Columns().Tags:        b.Tags,
+			dao.Bookmarks.Columns().VisitCount:  b.VisitCount,
+			dao.Bookmarks.Columns().IsPublic:    b.IsPublic,
+			dao.Bookmarks.Columns().Sort:        b.Sort,
+		}).Insert()
 		if err != nil {
 			return fmt.Errorf("insert bookmark failed: %w", err)
 		}
@@ -190,13 +205,30 @@ func (git *Git) DeserializeBookmarks(ctx context.Context, userId int, data *Sync
 }
 
 func (git *Git) ReadBookmarksFromRepo(ctx context.Context, userId int) (*SyncedData, error) {
-	filePath := git.GetBookmarkFilePath(userId)
-	yamlData, err := os.ReadFile(filePath)
+	filePath, err := git.GetBookmarkFilePath(ctx, userId)
 	if err != nil {
-		if os.IsNotExist(err) {
-			return &SyncedData{Version: "1.0"}, nil
+		return nil, err
+	}
+
+	yamlData, err := git.ReadFile(ctx, userId, filePath)
+	if err != nil {
+		// 如果在指定路径找不到文件，尝试一下根目录
+		if filePath != "bookmarks.yaml" {
+			g.Log().Infof(ctx, "Bookmarks not found at %s, trying root directory for user %d", filePath, userId)
+			yamlData, err = git.ReadFile(ctx, userId, "bookmarks.yaml")
 		}
-		return nil, fmt.Errorf("read file failed: %w", err)
+
+		// 如果还是找不到，返回空数据
+		if err != nil {
+			if err.Error() != "" && (err.Error() == "file does not exist" ||
+				err.Error() == "entry not found" ||
+				err.Error() == "open file failed: file does not exist" ||
+				err.Error() == "open file failed: entry not found") {
+				g.Log().Infof(ctx, "Bookmarks file not found in repo for user %d", userId)
+				return &SyncedData{Version: "1.0"}, nil
+			}
+			return nil, fmt.Errorf("read file failed: %w", err)
+		}
 	}
 
 	var data SyncedData
@@ -213,7 +245,7 @@ func (git *Git) ReadBookmarksFromRepo(ctx context.Context, userId int) (*SyncedD
 		data.Version = "1.0"
 	}
 
-	g.Log().Infof(ctx, "Bookmarks read from %s: %d categories, %d bookmarks", filePath, len(data.Categories), len(data.Bookmarks))
+	g.Log().Infof(ctx, "Bookmarks read from memory for user %d: %d categories, %d bookmarks", userId, len(data.Categories), len(data.Bookmarks))
 	return &data, nil
 }
 
@@ -223,9 +255,28 @@ func (git *Git) SyncBookmarksToRepo(ctx context.Context, userId int) error {
 		return err
 	}
 
-	err = git.Add(ctx, userId, "bookmarks.yaml")
+	filePath, err := git.GetBookmarkFilePath(ctx, userId)
 	if err != nil {
 		return err
+	}
+
+	// 确保添加新文件到 Git
+	err = git.Add(ctx, userId, filePath)
+	if err != nil {
+		return err
+	}
+
+	// 如果不是在根目录，也尝试从 Git 中移除旧文件
+	if filePath != "bookmarks.yaml" {
+		// 检查根目录是否有旧文件，需要从 Git 索引中移除
+		if git.Exists(ctx, userId, "bookmarks.yaml") {
+			g.Log().Infof(ctx, "Removing old bookmarks.yaml from Git for user %d", userId)
+			// 使用 RemoveFromGit 会同时从文件系统和 Git 索引中移除文件
+			err = git.RemoveFromGit(ctx, userId, "bookmarks.yaml")
+			if err != nil {
+				g.Log().Warningf(ctx, "Failed to remove old bookmarks.yaml from git: %v", err)
+			}
+		}
 	}
 
 	return nil

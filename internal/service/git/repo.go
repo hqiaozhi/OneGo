@@ -6,6 +6,9 @@ import (
 	"io"
 	"path/filepath"
 
+	"OneGo/internal/dao"
+	"OneGo/internal/model/entity"
+
 	"github.com/go-git/go-billy/v5/memfs"
 	"github.com/go-git/go-billy/v5/util"
 	ggit "github.com/go-git/go-git/v5"
@@ -25,13 +28,17 @@ func (git *Git) getSSHAuth(ctx context.Context, userId int) (*ssh.PublicKeys, er
 	}
 
 	if config.PrivateKey == "" {
+		g.Log().Infof(ctx, "no private key found for user %d", userId)
 		return nil, nil
 	}
+
+	g.Log().Infof(ctx, "found private key for user %d, length: %d", userId, len(config.PrivateKey))
 	auth, err := ssh.NewPublicKeys("git", []byte(config.PrivateKey), "")
 	if err != nil {
 		g.Log().Warningf(ctx, "create ssh auth failed: %v", err)
 		return nil, nil
 	}
+	g.Log().Infof(ctx, "ssh auth created successfully for user %d", userId)
 	return auth, nil
 }
 
@@ -64,7 +71,9 @@ func (git *Git) Clone(ctx context.Context, userId int) error {
 		URL:           config.RepoURL,
 		ReferenceName: plumbing.NewBranchReferenceName(config.Branch),
 		SingleBranch:  true,
-		Auth:          auth,
+	}
+	if auth != nil {
+		cloneOptions.Auth = auth
 	}
 
 	repo, err := ggit.Clone(session.storer, session.fs, cloneOptions)
@@ -102,11 +111,18 @@ func (git *Git) Pull(ctx context.Context, userId int) error {
 	pullOptions := &ggit.PullOptions{
 		ReferenceName: plumbing.NewBranchReferenceName(config.Branch),
 		SingleBranch:  true,
-		Auth:          auth,
+	}
+	if auth != nil {
+		pullOptions.Auth = auth
 	}
 
 	err = worktree.Pull(pullOptions)
 	if err != nil && err != ggit.NoErrAlreadyUpToDate {
+		// 如果错误是 "remote repository is empty"，我们跳过拉取
+		if err.Error() == "remote repository is empty" {
+			g.Log().Infof(ctx, "Remote repository is empty, skipping pull for user %d", userId)
+			return nil
+		}
 		return fmt.Errorf("pull failed: %w", err)
 	}
 
@@ -115,13 +131,6 @@ func (git *Git) Pull(ctx context.Context, userId int) error {
 }
 
 func (git *Git) Push(ctx context.Context, userId int, message string) error {
-	if err := git.Add(ctx, userId, "."); err != nil {
-		return err
-	}
-	if err := git.Commit(ctx, userId, message); err != nil {
-		return err
-	}
-
 	config, err := git.GetConfig(ctx, userId)
 	if err != nil {
 		return err
@@ -133,12 +142,16 @@ func (git *Git) Push(ctx context.Context, userId int, message string) error {
 	}
 
 	session := git.getSession(userId)
+
+	// 对于空仓库，我们需要设置正确的 refspec，使用 + 表示强制推送
 	pushOptions := &ggit.PushOptions{
 		RemoteName: "origin",
 		RefSpecs: []gitconfig.RefSpec{
-			gitconfig.RefSpec(fmt.Sprintf("refs/heads/%s:refs/heads/%s", config.Branch, config.Branch)),
+			gitconfig.RefSpec(fmt.Sprintf("+refs/heads/%s:refs/heads/%s", config.Branch, config.Branch)),
 		},
-		Auth: auth,
+	}
+	if auth != nil {
+		pushOptions.Auth = auth
 	}
 
 	err = session.repo.Push(pushOptions)
@@ -166,6 +179,33 @@ func (git *Git) Add(ctx context.Context, userId int, filePath string) error {
 		return fmt.Errorf("add file failed: %w", err)
 	}
 
+	return nil
+}
+
+func (git *Git) RemoveFromGit(ctx context.Context, userId int, filePath string) error {
+	if !git.IsRepoInitialized(ctx, userId) {
+		return fmt.Errorf("repo not initialized")
+	}
+
+	session := git.getSession(userId)
+	worktree, err := session.repo.Worktree()
+	if err != nil {
+		return fmt.Errorf("get worktree failed: %w", err)
+	}
+
+	// 先从文件系统删除
+	err = git.Remove(ctx, userId, filePath)
+	if err != nil {
+		g.Log().Warningf(ctx, "Remove file from filesystem failed: %v", err)
+	}
+
+	// 然后从 Git 索引中移除
+	_, err = worktree.Remove(filePath)
+	if err != nil {
+		return fmt.Errorf("remove file from git failed: %w", err)
+	}
+
+	g.Log().Infof(ctx, "Removed file from git: %s for user %d", filePath, userId)
 	return nil
 }
 
@@ -199,7 +239,7 @@ func (git *Git) Commit(ctx context.Context, userId int, message string) error {
 		message = fmt.Sprintf("auto commit at %s", gtime.Now().Format("2006-01-02 15:04:05"))
 	}
 
-	_, err = worktree.Commit(message, &ggit.CommitOptions{
+	commitHash, err := worktree.Commit(message, &ggit.CommitOptions{
 		Author: &object.Signature{
 			Name:  config.AuthorName,
 			Email: config.AuthorEmail,
@@ -210,7 +250,22 @@ func (git *Git) Commit(ctx context.Context, userId int, message string) error {
 		return fmt.Errorf("commit failed: %w", err)
 	}
 
-	g.Log().Infof(ctx, "commit success for user %d", userId)
+	// 设置分支指向这个提交
+	branchName := plumbing.NewBranchReferenceName(config.Branch)
+	branchRef := plumbing.NewHashReference(branchName, commitHash)
+	err = session.repo.Storer.SetReference(branchRef)
+	if err != nil {
+		g.Log().Warningf(ctx, "set branch reference failed: %v", err)
+	}
+
+	// 设置 HEAD 指向分支
+	headRef := plumbing.NewSymbolicReference(plumbing.HEAD, branchName)
+	err = session.repo.Storer.SetReference(headRef)
+	if err != nil {
+		g.Log().Warningf(ctx, "set head reference failed: %v", err)
+	}
+
+	g.Log().Infof(ctx, "commit success for user %d, hash: %s, branch: %s", userId, commitHash.String(), config.Branch)
 	return nil
 }
 
@@ -558,4 +613,132 @@ func (git *Git) Checkout(ctx context.Context, userId int, branch string) error {
 
 	g.Log().Infof(ctx, "checkout to branch %s success for user %d", branch, userId)
 	return nil
+}
+
+func (git *Git) TestConnection(ctx context.Context, userId int, repoURL string) error {
+	g.Log().Infof(ctx, "TestConnection: repoURL=%s, userId=%d", repoURL, userId)
+
+	auth, err := git.getSSHAuth(ctx, userId)
+	if err != nil {
+		g.Log().Errorf(ctx, "get ssh auth failed: %v", err)
+		return fmt.Errorf("get ssh auth failed: %w", err)
+	}
+
+	if auth == nil {
+		g.Log().Warningf(ctx, "no private key found for user %d, trying without auth", userId)
+	} else {
+		g.Log().Infof(ctx, "ssh auth created successfully from database")
+	}
+
+	g.Log().Infof(ctx, "attempting to list remote...")
+
+	listOptions := &ggit.ListOptions{}
+	if auth != nil {
+		listOptions.Auth = auth
+	}
+
+	_, err = ggit.NewRemote(memory.NewStorage(), &gitconfig.RemoteConfig{
+		Name: "origin",
+		URLs: []string{repoURL},
+	}).List(listOptions)
+
+	if err != nil {
+		// 如果错误是 "remote repository is empty"，说明连接成功，只是仓库是空的
+		if err.Error() == "remote repository is empty" {
+			g.Log().Infof(ctx, "git connection test success for user %d (empty repository)", userId)
+			return nil
+		}
+		g.Log().Errorf(ctx, "test connection failed: %v", err)
+		return fmt.Errorf("test connection failed: %w", err)
+	}
+
+	g.Log().Infof(ctx, "git connection test success for user %d", userId)
+	return nil
+}
+
+// performAutoSync 执行自动同步，为所有有 git 配置的用户同步
+func (git *Git) performAutoSync() {
+	// 获取所有有 git 配置的用户
+	var configs []entity.GitConfigs
+	err := dao.GitConfigs.Ctx(git.ctx).Scan(&configs)
+	if err != nil {
+		g.Log().Errorf(git.ctx, "Failed to get git configs for auto sync: %v", err)
+		return
+	}
+
+	if len(configs) == 0 {
+		g.Log().Infof(git.ctx, "No git configs found for auto sync")
+		return
+	}
+
+	g.Log().Infof(git.ctx, "Starting auto sync for %d users", len(configs))
+
+	successCount := 0
+	failCount := 0
+
+	for _, config := range configs {
+		// 跳过没有配置仓库地址的用户
+		if config.RepoUrl == "" || config.PrivateKey == "" {
+			g.Log().Infof(git.ctx, "Skipping user %d: incomplete git config", config.UserId)
+			continue
+		}
+
+		userId := config.UserId
+		g.Log().Infof(git.ctx, "Auto syncing for user %d", userId)
+
+		// 我们需要一个新的 context 来避免与主 context 冲突
+		userCtx := context.Background()
+
+		// 初始化仓库（如果需要）
+		if !git.IsRepoInitialized(userCtx, userId) {
+			if err := git.InitRepo(userCtx, userId); err != nil {
+				g.Log().Errorf(git.ctx, "Failed to init repo for user %d: %v", userId, err)
+				failCount++
+				continue
+			}
+		}
+
+		// 拉取远程更新
+		if err := git.Pull(userCtx, userId); err != nil {
+			g.Log().Warningf(git.ctx, "Pull failed for user %d: %v", userId, err)
+		}
+
+		// 将本地书签同步到仓库（备份）
+		if err := git.SyncBookmarksToRepo(userCtx, userId); err != nil {
+			g.Log().Errorf(git.ctx, "Sync to repo failed for user %d: %v", userId, err)
+			failCount++
+			continue
+		}
+
+		// 提交
+		commitMsg := "Auto sync at " + gtime.Now().Format("Y-m-d H:i:s")
+		if err := git.Commit(userCtx, userId, commitMsg); err != nil {
+			g.Log().Errorf(git.ctx, "Commit failed for user %d: %v", userId, err)
+			failCount++
+			continue
+		}
+
+		// 推送
+		if err := git.Push(userCtx, userId, commitMsg); err != nil {
+			g.Log().Errorf(git.ctx, "Push failed for user %d: %v", userId, err)
+			failCount++
+			continue
+		}
+
+		// 更新最后同步时间
+		_, err = dao.GitConfigs.Ctx(userCtx).
+			Where(dao.GitConfigs.Columns().UserId, userId).
+			Data(g.Map{
+				dao.GitConfigs.Columns().LastSyncAt: gtime.Now(),
+			}).
+			Update()
+		if err != nil {
+			g.Log().Warningf(git.ctx, "Failed to update last sync time for user %d: %v", userId, err)
+		}
+
+		successCount++
+		g.Log().Infof(git.ctx, "Auto sync succeeded for user %d", userId)
+	}
+
+	g.Log().Infof(git.ctx, "Auto sync completed: %d succeeded, %d failed", successCount, failCount)
 }

@@ -16,7 +16,7 @@ type SyncResult struct {
 
 func (s *Git) GitSync(ctx context.Context, userId int, message string) (*SyncResult, error) {
 	if message == "" {
-		message = "Sync bookmarks"
+		message = "Sync bookmarks at " + gtime.Now().Format("Y-m-d H:i:s")
 	}
 
 	if !s.SVC.Git.IsRepoInitialized(ctx, userId) {
@@ -26,18 +26,13 @@ func (s *Git) GitSync(ctx context.Context, userId int, message string) (*SyncRes
 		}
 	}
 
+	// 尝试拉取，但失败时不中断流程（如仓库为空等情况）
 	err := s.SVC.Git.Pull(ctx, userId)
 	if err != nil {
-		return &SyncResult{Success: false, Message: "Pull failed: " + err.Error()}, err
+		g.Log().Warningf(ctx, "Pull failed but continuing sync: %v", err)
 	}
 
-	// 从仓库读取并导入书签（如果有）
-	err = s.SVC.Git.SyncBookmarksFromRepo(ctx, userId)
-	if err != nil {
-		g.Log().Warningf(ctx, "Import bookmarks from repo failed: %v", err)
-	}
-
-	// 将本地书签写入仓库
+	// 将本地书签写入仓库（备份）
 	err = s.SVC.Git.SyncBookmarksToRepo(ctx, userId)
 	if err != nil {
 		return &SyncResult{Success: false, Message: "Write bookmarks failed: " + err.Error()}, err

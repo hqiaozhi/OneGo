@@ -61,8 +61,11 @@
       <el-table-column prop="visitCount" label="访问次数" width="100" />
       <el-table-column label="是否公开" width="100">
         <template #default="{ row }">
-          <el-tag v-if="row.isPublic" type="success">是</el-tag>
-          <el-tag v-else type="info">否</el-tag>
+          <el-switch
+            :model-value="row.isPublic"
+            @change="handleTogglePublic(row)"
+            size="small"
+          />
         </template>
       </el-table-column>
       <el-table-column label="操作" width="260">
@@ -571,6 +574,22 @@ const handleDeleteAll = async () => {
 
 const handleVisit = (row: Bookmark) => {
   visitBookmarkAPI(row.id).catch(() => {});
+};
+
+const handleTogglePublic = async (row: Bookmark) => {
+  try {
+    // 切换状态
+    const newIsPublic = !row.isPublic;
+    await updateBookmarkAPI({
+      ...row,
+      isPublic: newIsPublic,
+    });
+    // 更新本地数据
+    row.isPublic = newIsPublic;
+    ElMessage.success("更新成功");
+  } catch {
+    ElMessage.error("更新失败");
+  }
 };
 
 const handleFetchFavicon = async () => {

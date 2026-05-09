@@ -8,6 +8,9 @@ import type {
   GitRollbackParams,
   UpdateGitConfigParams,
   GenerateSSHKeyResult,
+  GenerateSSHKeyParams,
+  TestGitConnectionParams,
+  TestGitConnectionResult,
 } from "@/types/git";
 
 export const getGitConfigAPI = () => {
@@ -25,11 +28,20 @@ export const updateGitConfigAPI = (data: UpdateGitConfigParams) => {
   });
 };
 
-export const generateSSHKeyAPI = () => {
+export const generateSSHKeyAPI = (data?: GenerateSSHKeyParams) => {
   return request<GenerateSSHKeyResult>({
     url: `${BASE_API}/git/ssh-key`,
     method: "post",
+    data,
   }) as unknown as Promise<GenerateSSHKeyResult>;
+};
+
+export const testGitConnectionAPI = (data: TestGitConnectionParams) => {
+  return request<TestGitConnectionResult>({
+    url: `${BASE_API}/git/test-connection`,
+    method: "post",
+    data,
+  }) as unknown as Promise<TestGitConnectionResult>;
 };
 
 export const gitSyncAPI = (data?: GitSyncParams) => {

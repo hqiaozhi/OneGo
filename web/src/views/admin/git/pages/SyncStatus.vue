@@ -1,10 +1,5 @@
 <template>
   <el-card class="status-card">
-    <template #header>
-      <div class="card-header">
-        <span>同步状态</span>
-      </div>
-    </template>
     <div class="status">
       <p>同步状态: {{ gitStatus.synced ? "已同步" : "未同步" }}</p>
       <p>状态信息: {{ gitStatus.status }}</p>
@@ -18,7 +13,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from "vue";
 import { ElMessage } from "element-plus";
-import { gitSyncAPI, getGitStatusAPI, getGitHistoryAPI } from "@/api/git";
+import { gitSyncAPI, getGitStatusAPI } from "@/api/git";
 import type { GitStatus } from "@/types/git";
 
 const emit = defineEmits<{
@@ -67,12 +62,6 @@ defineExpose({
 <style scoped>
 .status-card {
   margin-bottom: 20px;
-}
-
-.card-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
 }
 
 .status {

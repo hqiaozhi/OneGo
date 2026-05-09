@@ -78,6 +78,7 @@ CREATE TABLE IF NOT EXISTS git_configs (
     private_key TEXT DEFAULT '',
     public_key TEXT DEFAULT '',
     branch VARCHAR(100) DEFAULT 'main',
+    path TEXT DEFAULT '/',
     author_name VARCHAR(100) DEFAULT '',
     author_email VARCHAR(100) DEFAULT '',
     last_sync_at DATETIME DEFAULT NULL,

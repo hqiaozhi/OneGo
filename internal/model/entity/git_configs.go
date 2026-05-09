@@ -16,6 +16,7 @@ type GitConfigs struct {
 	PrivateKey  string      `json:"privateKey"  orm:"private_key"  description:""` //
 	PublicKey   string      `json:"publicKey"   orm:"public_key"   description:""` //
 	Branch      string      `json:"branch"      orm:"branch"       description:""` //
+	Path        string      `json:"path"        orm:"path"         description:""` //
 	AuthorName  string      `json:"authorName"  orm:"author_name"  description:""` //
 	AuthorEmail string      `json:"authorEmail" orm:"author_email" description:""` //
 	LastSyncAt  *gtime.Time `json:"lastSyncAt"  orm:"last_sync_at" description:""` //

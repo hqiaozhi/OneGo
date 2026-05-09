@@ -23,9 +23,9 @@ func (c *ControllerV1) GetGitConfig(ctx context.Context, req *v1.GetGitConfigReq
 	return &v1.GetGitConfigRes{
 		Config: &v1.GitConfig{
 			RepoURL:     config.RepoURL,
-			PrivateKey:  config.PrivateKey,
 			PublicKey:   config.PublicKey,
 			Branch:      config.Branch,
+			Path:        config.Path,
 			AuthorName:  config.AuthorName,
 			AuthorEmail: config.AuthorEmail,
 		},

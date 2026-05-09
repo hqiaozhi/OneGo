@@ -25,9 +25,16 @@ func (g *Git) GetGitStatus(ctx context.Context, userId int) (*GitStatusInfo, err
 	}
 
 	synced := status == ""
+	
+	// 如果状态为空且已同步，提供更友好的状态信息
+	displayStatus := status
+	if synced && status == "" {
+		displayStatus = "工作区干净，无待提交的变更"
+	}
+
 	return &GitStatusInfo{
 		Synced:   synced,
-		Status:   status,
+		Status:   displayStatus,
 		LastSync: lastSync,
 	}, nil
 }
