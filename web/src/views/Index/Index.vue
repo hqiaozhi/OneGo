@@ -36,6 +36,19 @@
         </aside>
         
         <div class="content-wrapper">
+          <!-- 每日一句区域 -->
+          <section class="daily-quote-section">
+            <div class="daily-quote-container" :class="{ 'theme-light': !isDark }">
+              <div v-if="loadingQuote" class="quote-loading">
+                <el-icon class="is-loading" :size="20"><Loading /></el-icon>
+              </div>
+              <div v-else-if="dailyQuote" class="quote-content">
+                <div class="quote-text">{{ dailyQuote.quote }}</div>
+                <div v-if="dailyQuote.author" class="quote-author">—— {{ dailyQuote.author }}</div>
+              </div>
+            </div>
+          </section>
+          
           <!-- 搜索区域 - 固定 -->
           <section class="search-section">
             <SearchBox 
@@ -78,9 +91,10 @@
 import { ref, computed, onMounted, onUnmounted } from "vue";
 import { useRouter } from "vue-router";
 import { ElMessage } from "element-plus";
-import { Setting, ArrowUp, ArrowDown } from "@element-plus/icons-vue";
+import { Setting, ArrowUp, ArrowDown, Loading } from "@element-plus/icons-vue";
 import { getPublicBookmarksAPI, getBookmarksAPI } from "@/api/bookmark";
 import { getCategoriesAPI } from "@/api/category";
+import { getDailyQuoteAPI } from "@/api/daily";
 import { useUserStore } from "@/stores/user";
 import { useIndexSettingsStore } from "@/stores/indexSettings";
 import SearchBox from "./pages/SearchBox.vue";
@@ -89,6 +103,7 @@ import ThemeToggle from "./pages/ThemeToggle.vue";
 import BackgroundSettings from "./pages/BackgroundSettings.vue";
 import BookmarkGrid from "./pages/BookmarkGrid.vue";
 import type { Bookmark, Category } from "@/types";
+import type { DailyQuote } from "@/api/daily";
 
 defineOptions({
   name: "OneGoIndex",
@@ -108,6 +123,8 @@ const bookmarks = ref<Bookmark[]>([]);
 const categories = ref<Category[]>([]);
 const loading = ref(false);
 const showScrollButtons = ref(false);
+const dailyQuote = ref<DailyQuote | null>(null);
+const loadingQuote = ref(false);
 
 // 计算样式
 const containerStyle = computed(() => {
@@ -166,6 +183,18 @@ const loadCategories = async () => {
   }
 };
 
+const loadDailyQuote = async () => {
+  loadingQuote.value = true;
+  try {
+    const res = await getDailyQuoteAPI();
+    dailyQuote.value = res;
+  } catch (error) {
+    console.error("加载每日一句失败:", error);
+  } finally {
+    loadingQuote.value = false;
+  }
+};
+
 const handleCategorySelect = (categoryId: number | null) => {
   selectedCategoryId.value = categoryId;
   // 分类切换后检查滚动条
@@ -213,6 +242,7 @@ const checkScroll = () => {
 onMounted(() => {
   loadBookmarks();
   loadCategories();
+  loadDailyQuote();
   // 初始检查
   setTimeout(checkScroll, 100);
 });
@@ -344,12 +374,12 @@ onUnmounted(() => {
   flex: 1;
   overflow: hidden;
   min-height: 0;
-  padding-top: 80px;
+  padding-top: 50px;
 }
 
 .sidebar-float {
   position: sticky;
-  top: 40px;
+  margin-top: 60px;
   width: 180px;
   z-index: 100;
   transform: translateX(calc(-100% - 20px));
@@ -364,6 +394,57 @@ onUnmounted(() => {
   flex-direction: column;
   height: 100%;
   min-height: 0;
+}
+
+.daily-quote-section {
+  flex-shrink: 0;
+}
+
+.daily-quote-container {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  text-align: center;
+}
+
+
+
+.quote-loading {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.daily-quote-container.theme-light .quote-loading {
+  color: #c0c4cc;
+}
+
+.quote-content {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quote-text {
+  font-size: 14px;
+  font-weight: 400;
+  color: rgba(255, 255, 255, 0.7);
+  line-height: 1.5;
+}
+
+.daily-quote-container.theme-light .quote-text {
+  color: #606266;
+}
+
+.quote-author {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  font-style: italic;
+}
+
+.daily-quote-container.theme-light .quote-author {
+  color: #909399;
 }
 
 .search-section {
