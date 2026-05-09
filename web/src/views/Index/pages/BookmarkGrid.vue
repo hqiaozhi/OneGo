@@ -23,30 +23,13 @@
               class="favicon"
               @error="handleIconError"
             />
-            <div 
-              v-if="bookmark.icon" 
-              class="favicon-placeholder" 
-              style="display: none;"
-            >
-              <el-icon><Link /></el-icon>
-            </div>
-            <div v-else class="favicon-placeholder">
+            <div class="favicon-placeholder" :class="{ hidden: bookmark.icon }">
               <el-icon><Link /></el-icon>
             </div>
             <span class="bookmark-name">{{ bookmark.name }}</span>
-          </div>
-          
-          <div class="bookmark-meta">
-            <el-tag v-if="bookmark.categoryName" size="small" type="success" effect="dark">
-              {{ bookmark.categoryName }}
-            </el-tag>
             <span v-if="!bookmark.isPublic" class="private-badge">
               <el-icon size="12"><Lock /></el-icon>
             </span>
-          </div>
-          
-          <div v-if="bookmark.description" class="bookmark-desc">
-            {{ bookmark.description }}
           </div>
           
           <div v-if="bookmark.tags" class="bookmark-tags">
@@ -60,7 +43,9 @@
             </el-tag>
           </div>
           
-          <div class="bookmark-url">{{ bookmark.url }}</div>
+          <div v-if="bookmark.description" class="bookmark-desc">
+            {{ bookmark.description }}
+          </div>
         </div>
       </div>
     </template>
@@ -95,7 +80,7 @@ const handleIconError = (e: Event) => {
   if (parent) {
     const placeholder = parent.querySelector(".favicon-placeholder");
     if (placeholder) {
-      (placeholder as HTMLElement).style.display = "flex";
+      (placeholder as HTMLElement).classList.remove("hidden");
     }
   }
 };
@@ -143,14 +128,7 @@ const handleIconError = (e: Event) => {
   display: flex;
   align-items: center;
   gap: 12px;
-  margin-bottom: 8px;
-}
-
-.bookmark-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .private-badge {
@@ -214,16 +192,7 @@ const handleIconError = (e: Event) => {
 .bookmark-tags {
   display: flex;
   gap: 6px;
-  margin-bottom: 10px;
   flex-wrap: wrap;
-}
-
-.bookmark-url {
-  color: rgba(255, 255, 255, 0.4);
-  font-size: 12px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 // 亮色主题样式
@@ -260,21 +229,11 @@ const handleIconError = (e: Event) => {
     color: #606266;
   }
   
-  .bookmark-url {
-    color: #909399;
-  }
-  
   // 确保标签在亮色主题下有合适的背景
   :deep(.el-tag) {
     background-color: rgba(0, 0, 0, 0.05) !important;
     color: #606266 !important;
     border-color: rgba(0, 0, 0, 0.1) !important;
-    
-    &.el-tag--success {
-      background-color: rgba(103, 194, 58, 0.1) !important;
-      color: #67c23a !important;
-      border-color: rgba(103, 194, 58, 0.3) !important;
-    }
     
     &.el-tag--info {
       background-color: rgba(144, 147, 153, 0.1) !important;

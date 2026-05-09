@@ -113,7 +113,7 @@
               <el-empty description="暂无书签" />
             </div>
             <div v-else>
-              <div v-for="bookmark in overviewData?.recentBookmarks" :key="bookmark.id" class="bookmark-item">
+              <div v-for="bookmark in overviewData?.recentBookmarks" :key="bookmark.id" class="bookmark-item" @click="handleBookmarkClick(bookmark.url)">
                 <div class="bookmark-icon">
                   <img v-if="bookmark.icon" :src="bookmark.icon" alt="">
                   <el-icon v-else><Link /></el-icon>
@@ -145,7 +145,7 @@
               <el-empty description="暂无书签" />
             </div>
             <div v-else>
-              <div v-for="bookmark in overviewData?.popularBookmarks" :key="bookmark.id" class="bookmark-item">
+              <div v-for="bookmark in overviewData?.popularBookmarks" :key="bookmark.id" class="bookmark-item" @click="handleBookmarkClick(bookmark.url)">
                 <div class="bookmark-icon">
                   <img v-if="bookmark.icon" :src="bookmark.icon" alt="">
                   <el-icon v-else><Link /></el-icon>
@@ -198,6 +198,12 @@ const formatDate = (dateStr: string) => {
     hour: "2-digit",
     minute: "2-digit",
   });
+};
+
+const handleBookmarkClick = (url: string) => {
+  if (url) {
+    window.open(url, "_blank");
+  }
 };
 
 onMounted(() => {
@@ -303,6 +309,13 @@ onMounted(() => {
       gap: 12px;
       padding: 12px 0;
       border-bottom: 1px solid #ebeef5;
+      cursor: pointer;
+      transition: background-color 0.2s;
+      border-radius: 4px;
+
+      &:hover {
+        background-color: #f5f7fa;
+      }
 
       &:last-child {
         border-bottom: none;

@@ -9,8 +9,16 @@ export interface Category {
   updatedAt: string;
 }
 
+export interface CategoryListParams {
+  page?: number;
+  pageSize?: number;
+}
+
 export interface CategoryListResult {
   list: Category[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface CreateCategoryParams {

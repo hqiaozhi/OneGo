@@ -84,11 +84,18 @@
           </div>
           <div class="suggestion-content">
             <div class="suggestion-name">{{ bookmark.name }}</div>
-            <div class="suggestion-url">{{ bookmark.url }}</div>
+            <div v-if="bookmark.description" class="suggestion-desc">{{ bookmark.description }}</div>
+            <div v-if="bookmark.tags" class="suggestion-tags">
+              <el-tag
+                v-for="(tag, idx) in bookmark.tags.split(',').filter(t => t.trim())"
+                :key="idx"
+                size="small"
+                type="info"
+              >
+                {{ tag }}
+              </el-tag>
+            </div>
           </div>
-          <el-tag v-if="bookmark.categoryName" size="small" type="success" effect="dark">
-            {{ bookmark.categoryName }}
-          </el-tag>
         </div>
       </div>
     </div>
@@ -411,12 +418,19 @@ onUnmounted(() => {
   white-space: nowrap;
 }
 
-.suggestion-url {
+.suggestion-desc {
   font-size: 12px;
-  color: #909399;
+  color: #606266;
+  margin-bottom: 6px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.suggestion-tags {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
 }
 
 // 亮色主题样式
@@ -439,9 +453,9 @@ onUnmounted(() => {
   
   // 确保标签在亮色主题下有合适的背景
   :deep(.el-tag) {
-    background-color: rgba(103, 194, 58, 0.1) !important;
-    color: #67c23a !important;
-    border-color: rgba(103, 194, 58, 0.3) !important;
+    background-color: rgba(144, 147, 153, 0.1) !important;
+    color: #909399 !important;
+    border-color: rgba(144, 147, 153, 0.3) !important;
   }
 }
 </style>

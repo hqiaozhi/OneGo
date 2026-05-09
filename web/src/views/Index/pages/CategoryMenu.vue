@@ -58,7 +58,7 @@ const selectCategory = (categoryId: number | null) => {
   padding: 8px 8px 8px 0;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  max-height: calc(100vh - 200px);
+  max-height: calc(100vh - 360px);
   display: flex;
   flex-direction: column;
   overflow: visible;

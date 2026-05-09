@@ -179,3 +179,36 @@ type FetchFaviconReq struct {
 type FetchFaviconRes struct {
 	Icon string `json:"icon" dc:"图标URL"`
 }
+
+type ScanAllFaviconsReq struct {
+	g.Meta `path:"bookmarks/scan-all-favicons" method:"POST" tags:"Bookmark" summary:"扫描全部书签图标"`
+}
+
+type ScanAllFaviconsRes struct {
+	TaskID     string `json:"taskId" dc:"任务ID"`
+	IsNewTask  bool   `json:"isNewTask" dc:"是否是新任务"`
+	TotalCount int    `json:"totalCount" dc:"总书签数"`
+}
+
+type GetScanProgressReq struct {
+	g.Meta `path:"bookmarks/scan-progress" method:"GET" tags:"Bookmark" summary:"获取扫描进度"`
+}
+
+type GetScanProgressRes struct {
+	TaskID        string `json:"taskId" dc:"任务ID"`
+	Status        string `json:"status" dc:"状态: pending/running/completed/cancelled/failed"`
+	TotalCount    int    `json:"totalCount" dc:"总书签数"`
+	ScannedCount  int    `json:"scannedCount" dc:"成功扫描数"`
+	FailedCount   int    `json:"failedCount" dc:"失败数"`
+	CurrentIndex  int    `json:"currentIndex" dc:"当前索引"`
+	CurrentURL    string `json:"currentUrl" dc:"当前扫描的URL"`
+	Error         string `json:"error,omitempty" dc:"错误信息"`
+}
+
+type CancelScanReq struct {
+	g.Meta `path:"bookmarks/cancel-scan" method:"POST" tags:"Bookmark" summary:"取消扫描任务"`
+}
+
+type CancelScanRes struct {
+	Success bool `json:"success" dc:"是否成功取消"`
+}

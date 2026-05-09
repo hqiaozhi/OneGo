@@ -143,15 +143,17 @@ func (b *Bookmark) queryBookmarks(model *gdb.Model, sortBy string, sortOrder str
 	}
 	model = model.OrderDesc(dao.Bookmarks.Columns().Id)
 
-	// 分页
-	if page <= 0 {
-		page = 1
+	// 分页：如果 pageSize >= 10000 就返回全部数据
+	if pageSize < 10000 {
+		if page <= 0 {
+			page = 1
+		}
+		if pageSize <= 0 {
+			pageSize = 50
+		}
+		offset := (page - 1) * pageSize
+		model = model.Offset(offset).Limit(pageSize)
 	}
-	if pageSize <= 0 {
-		pageSize = 50
-	}
-	offset := (page - 1) * pageSize
-	model = model.Offset(offset).Limit(pageSize)
 
 	// 查询数据（使用自定义 struct 来接收 join 结果）
 	type BookmarkWithCategory struct {

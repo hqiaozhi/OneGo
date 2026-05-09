@@ -118,7 +118,20 @@ const mainContentRef = ref<HTMLElement | null>(null);
 const isLoggedIn = computed(() => !!userStore.token);
 const isDark = computed(() => indexSettings.settings.theme === "dark");
 
-const selectedCategoryId = ref<number | null>(null);
+// 从 localStorage 读取上次选中的分类
+const STORAGE_KEY = 'onego_selected_category';
+const getSavedCategoryId = (): number | null => {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved === null) return null;
+    const id = parseInt(saved, 10);
+    return isNaN(id) ? null : id;
+  } catch {
+    return null;
+  }
+};
+
+const selectedCategoryId = ref<number | null>(getSavedCategoryId());
 const bookmarks = ref<Bookmark[]>([]);
 const categories = ref<Category[]>([]);
 const loading = ref(false);
@@ -146,10 +159,10 @@ const filteredBookmarks = computed(() => {
   if (selectedCategoryId.value !== null) {
     result = result.filter((b) => b.categoryId === selectedCategoryId.value);
   } else {
-    // 选中"最近"时，按点击量倒序排序并只显示9个
+    // 选中"最近"时，按点击量倒序排序显示12条
     result = [...result].sort((a, b) => 
       b.visitCount - a.visitCount
-    ).slice(0, 9);
+    ).slice(0, 12);
   }
   
   return result;
@@ -176,8 +189,16 @@ const loadBookmarks = async () => {
 
 const loadCategories = async () => {
   try {
-    const res = await getCategoriesAPI();
+    const res = await getCategoriesAPI({ pageSize: 10000 });
     categories.value = res.list;
+    // 验证一下保存的分类是否还存在
+    if (selectedCategoryId.value !== null) {
+      const categoryExists = categories.value.some(c => c.id === selectedCategoryId.value);
+      if (!categoryExists) {
+        selectedCategoryId.value = null;
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }
   } catch (error) {
     console.error("加载分类失败:", error);
   }
@@ -197,6 +218,16 @@ const loadDailyQuote = async () => {
 
 const handleCategorySelect = (categoryId: number | null) => {
   selectedCategoryId.value = categoryId;
+  // 保存到 localStorage
+  try {
+    if (categoryId === null) {
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY, categoryId.toString());
+    }
+  } catch {
+    // 忽略存储错误
+  }
   // 分类切换后检查滚动条
   setTimeout(checkScroll, 100);
 };
@@ -379,12 +410,11 @@ onUnmounted(() => {
 
 .sidebar-float {
   position: sticky;
-  margin-top: 60px;
+  margin-top: 120px;
   width: 180px;
   z-index: 100;
   transform: translateX(calc(-100% - 20px));
   margin-right: -180px;
-  margin-bottom: 40px;
 }
 
 .content-wrapper {

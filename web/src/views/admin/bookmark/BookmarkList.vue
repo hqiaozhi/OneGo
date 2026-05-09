@@ -6,6 +6,7 @@
         <el-button type="primary" @click="handleCreate">新建书签</el-button>
         <el-button @click="handleImport">导入书签</el-button>
         <el-button @click="handleExport">导出书签</el-button>
+        <el-button @click="handleScanAllFavicons">扫描全部图标</el-button>
         <el-button type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">批量删除</el-button>
         <el-button type="danger" @click="handleDeleteAll">全部删除</el-button>
       </div>
@@ -33,9 +34,7 @@
       <el-table-column type="selection" width="55" />
       <el-table-column prop="name" label="名称" min-width="150">
         <template #default="{ row }">
-          <el-tooltip :content="row.name" placement="top" :disabled="!row.name || row.name.length <= 15">
-            <div class="cell-text">{{ row.name }}</div>
-          </el-tooltip>
+          <div class="cell-text">{{ row.name }}</div>
         </template>
       </el-table-column>
       <el-table-column prop="categoryName" label="分类" width="120">
@@ -46,23 +45,17 @@
       </el-table-column>
       <el-table-column prop="url" label="链接" min-width="250">
         <template #default="{ row }">
-          <el-tooltip :content="row.url" placement="top" :disabled="!row.url || row.url.length <= 30">
-            <a :href="row.url" target="_blank" @click="handleVisit(row)" class="cell-text link-text">{{ row.url }}</a>
-          </el-tooltip>
+          <a :href="row.url" target="_blank" @click="handleVisit(row)" class="cell-text link-text">{{ row.url }}</a>
         </template>
       </el-table-column>
       <el-table-column prop="description" label="描述" min-width="180">
         <template #default="{ row }">
-          <el-tooltip :content="row.description" placement="top" :disabled="!row.description || row.description.length <= 20">
-            <div class="cell-text">{{ row.description || '-' }}</div>
-          </el-tooltip>
+          <div class="cell-text">{{ row.description || '-' }}</div>
         </template>
       </el-table-column>
       <el-table-column prop="tags" label="标签" min-width="150">
         <template #default="{ row }">
-          <el-tooltip :content="row.tags" placement="top" :disabled="!row.tags || row.tags.length <= 20">
-            <div class="cell-text">{{ row.tags || '-' }}</div>
-          </el-tooltip>
+          <div class="cell-text">{{ row.tags || '-' }}</div>
         </template>
       </el-table-column>
       <el-table-column prop="visitCount" label="访问次数" width="100" />
@@ -248,11 +241,77 @@
         <el-button type="primary" @click="handleExportSubmit">导出</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog 
+      v-model="scanProgressDialogVisible" 
+      title="扫描书签图标" 
+      width="500px"
+      :close-on-click-modal="false"
+      :close-on-press-escape="false"
+    >
+      <div v-if="scanProgress">
+        <div class="scan-status">
+          <el-tag :type="scanProgress.status === 'completed' ? 'success' : scanProgress.status === 'failed' ? 'danger' : scanProgress.status === 'cancelled' ? 'info' : 'primary'">
+            {{ 
+              scanProgress.status === 'pending' ? '等待中' : 
+              scanProgress.status === 'running' ? '扫描中' : 
+              scanProgress.status === 'completed' ? '已完成' : 
+              scanProgress.status === 'cancelled' ? '已取消' : '失败' 
+            }}
+          </el-tag>
+        </div>
+        
+        <el-progress 
+          :percentage="scanProgress.totalCount > 0 ? Math.round((scanProgress.currentIndex / scanProgress.totalCount) * 100) : 0" 
+          :status="scanProgress.status === 'completed' ? 'success' : scanProgress.status === 'failed' ? 'exception' : undefined"
+        />
+        
+        <div class="scan-details">
+          <div class="scan-detail-item">
+            <span>总数：</span>
+            <span>{{ scanProgress.totalCount }}</span>
+          </div>
+          <div class="scan-detail-item">
+            <span>成功：</span>
+            <span style="color: #67c23a">{{ scanProgress.scannedCount }}</span>
+          </div>
+          <div class="scan-detail-item">
+            <span>失败：</span>
+            <span style="color: #f56c6c">{{ scanProgress.failedCount }}</span>
+          </div>
+        </div>
+        
+        <div v-if="scanProgress.currentUrl" class="scan-current-url">
+          <span>当前：</span>
+          <span>{{ scanProgress.currentUrl }}</span>
+        </div>
+        
+        <div v-if="scanProgress.error" class="scan-error">
+          <el-alert type="error" :title="scanProgress.error" show-icon />
+        </div>
+      </div>
+      
+      <template #footer>
+        <el-button 
+          v-if="scanProgress && (scanProgress.status === 'pending' || scanProgress.status === 'running')" 
+          type="danger" 
+          @click="handleCancelScan"
+        >
+          取消扫描
+        </el-button>
+        <el-button 
+          v-if="scanProgress && (scanProgress.status === 'completed' || scanProgress.status === 'cancelled' || scanProgress.status === 'failed')" 
+          @click="scanProgressDialogVisible = false"
+        >
+          关闭
+        </el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch } from "vue";
+import { ref, computed, onMounted, watch, onUnmounted } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import { InfoFilled } from "@element-plus/icons-vue";
 import {
@@ -266,14 +325,18 @@ import {
   importBookmarksAPI,
   batchDeleteBookmarksAPI,
   deleteAllBookmarksAPI,
+  scanAllFaviconsAPI,
+  getScanProgressAPI,
+  cancelScanAPI,
 } from "@/api/bookmark";
 import { getCategoriesAPI } from "@/api/category";
 import type { Bookmark, Category, FetchFaviconResult } from "@/types";
+import type { GetScanProgressResult } from "@/types/bookmark";
 
 const keyword = ref("");
 const filterCategory = ref<string | number | null>("");
 const page = ref(1);
-const pageSize = ref(20);
+const pageSize = ref(10);
 const total = ref(0);
 const bookmarks = ref<Bookmark[]>([]);
 const categories = ref<Category[]>([]);
@@ -334,6 +397,10 @@ const viewBookmark = ref<Bookmark>({
 const exportDialogVisible = ref(false);
 const exportScope = ref<"selected" | "all">("all");
 const exportFormat = ref<"html" | "json" | "yaml">("json");
+
+const scanProgressDialogVisible = ref(false);
+const scanProgress = ref<GetScanProgressResult | null>(null);
+let scanPollingTimer: number | null = null;
 
 const loadBookmarks = async () => {
   loading.value = true;
@@ -522,6 +589,95 @@ const handleFetchFavicon = async () => {
   }
 };
 
+const startScanPolling = async () => {
+  if (scanPollingTimer) {
+    clearInterval(scanPollingTimer);
+  }
+
+  const poll = async () => {
+    try {
+      const res = await getScanProgressAPI();
+      scanProgress.value = res;
+
+      if (res.status === 'completed' || res.status === 'cancelled' || res.status === 'failed') {
+        stopScanPolling();
+        if (res.status === 'completed') {
+          ElMessage.success(`扫描完成：总共 ${res.totalCount} 个，成功 ${res.scannedCount} 个，失败 ${res.failedCount} 个`);
+        } else if (res.status === 'cancelled') {
+          ElMessage.warning('扫描已取消');
+        } else if (res.status === 'failed') {
+          ElMessage.error(`扫描失败：${res.error}`);
+        }
+        loadBookmarks();
+      }
+    } catch (err) {
+      stopScanPolling();
+      console.error('轮询失败:', err);
+    }
+  };
+
+  await poll();
+  scanPollingTimer = window.setInterval(poll, 1000);
+};
+
+const stopScanPolling = () => {
+  if (scanPollingTimer) {
+    clearInterval(scanPollingTimer);
+    scanPollingTimer = null;
+  }
+};
+
+const handleScanAllFavicons = async () => {
+  try {
+    // 先检查是否已经有扫描任务在运行
+    let existingProgress = null;
+    try {
+      existingProgress = await getScanProgressAPI();
+    } catch {
+      // 没有进行中的任务，继续
+    }
+
+    // 如果有进行中的任务，直接打开进度界面
+    if (existingProgress && (existingProgress.status === 'pending' || existingProgress.status === 'running')) {
+      scanProgress.value = existingProgress;
+      scanProgressDialogVisible.value = true;
+      startScanPolling();
+      return;
+    }
+
+    // 没有进行中的任务，显示二次确认
+    await ElMessageBox.confirm("确定要扫描全部书签的图标吗？这可能需要一些时间。", "提示", {
+      confirmButtonText: "确定",
+      cancelButtonText: "取消",
+      type: "warning",
+    });
+
+    const res = await scanAllFaviconsAPI();
+    scanProgress.value = {
+      ...res,
+      status: res.isNewTask ? 'pending' : 'running',
+      scannedCount: 0,
+      failedCount: 0,
+      currentIndex: 0,
+      currentUrl: '',
+    };
+    scanProgressDialogVisible.value = true;
+    startScanPolling();
+  } catch (error: unknown) {
+    if (error !== 'cancel') {
+      ElMessage.error("扫描失败");
+    }
+  }
+};
+
+const handleCancelScan = async () => {
+  try {
+    await cancelScanAPI();
+  } catch (err) {
+    console.error('取消扫描失败:', err);
+  }
+};
+
 const handleSelectionChange = (selection: Bookmark[]) => {
   selectedIds.value = selection.map((b) => b.id);
 };
@@ -687,6 +843,10 @@ onMounted(() => {
   loadCategories();
   loadBookmarks();
 });
+
+onUnmounted(() => {
+  stopScanPolling();
+});
 </script>
 
 <style scoped>
@@ -758,5 +918,32 @@ onMounted(() => {
 .form-tip .el-icon {
   color: #409eff;
   margin-top: 2px;
+}
+
+.scan-status {
+  margin-bottom: 20px;
+}
+
+.scan-details {
+  display: flex;
+  gap: 20px;
+  margin: 20px 0;
+}
+
+.scan-detail-item {
+  font-size: 14px;
+}
+
+.scan-current-url {
+  margin: 10px 0;
+  padding: 10px;
+  background-color: #f5f7fa;
+  border-radius: 4px;
+  font-size: 13px;
+  word-break: break-all;
+}
+
+.scan-error {
+  margin-top: 15px;
 }
 </style>

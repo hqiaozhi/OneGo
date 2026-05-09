@@ -16,6 +16,18 @@
       </el-table-column>
     </el-table>
 
+    <div class="pagination-container">
+      <el-pagination
+        v-model:current-page="page"
+        v-model:page-size="pageSize"
+        :total="total"
+        :page-sizes="[10, 20, 50, 100]"
+        layout="total, sizes, prev, pager, next, jumper"
+        @current-change="loadCategories"
+        @size-change="handleSizeChange"
+      />
+    </div>
+
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑分类' : '新建分类'" width="500px">
       <el-form :model="form" label-width="80px">
         <el-form-item label="名称">
@@ -50,6 +62,9 @@ import type { Category } from "@/types/category";
 const categories = ref<Category[]>([]);
 const dialogVisible = ref(false);
 const isEdit = ref(false);
+const page = ref(1);
+const pageSize = ref(10);
+const total = ref(0);
 const form = ref({
   id: 0,
   name: "",
@@ -59,11 +74,20 @@ const form = ref({
 
 const loadCategories = async () => {
   try {
-    const res = await getCategoriesAPI();
+    const res = await getCategoriesAPI({
+      page: page.value,
+      pageSize: pageSize.value,
+    });
     categories.value = res.list;
+    total.value = res.total;
   } catch {
     ElMessage.error("加载分类失败");
   }
+};
+
+const handleSizeChange = () => {
+  page.value = 1;
+  loadCategories();
 };
 
 const handleCreate = () => {
@@ -131,5 +155,11 @@ onMounted(() => {
   justify-content: space-between;
   align-items: center;
   margin-bottom: 20px;
+}
+
+.pagination-container {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
 }
 </style>

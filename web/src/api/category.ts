@@ -1,14 +1,16 @@
 import request, { BASE_API } from "./request";
 import type {
+  CategoryListParams,
   CategoryListResult,
   CreateCategoryParams,
   UpdateCategoryParams,
 } from "@/types/category";
 
-export const getCategoriesAPI = () => {
+export const getCategoriesAPI = (params?: CategoryListParams) => {
   return request<CategoryListResult>({
     url: `${BASE_API}/categories`,
     method: "get",
+    params,
   }) as unknown as Promise<CategoryListResult>;
 };
 

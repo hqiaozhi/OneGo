@@ -12,12 +12,26 @@ func (c *ControllerV1) GetCategories(ctx context.Context, req *v1.GetCategoriesR
 	userId := auth.GetUserIdFromContext(ctx)
 
 	var list []*category.CategoryInfo
+	var total int
+	var page int
+	var pageSize int
+
 	if userId == 0 {
-		// 未登录，返回公开书签的分类
+		// 未登录，返回公开书签的分类（不分页）
 		list, err = c.categoryLogic.GetPublicCategories(ctx)
+		total = len(list)
+		page = 1
+		pageSize = total
 	} else {
-		// 已登录，返回用户自己的分类
-		list, err = c.categoryLogic.GetCategories(ctx, int(userId))
+		// 已登录，返回用户自己的分类（分页）
+		var result *category.GetCategoriesResult
+		result, err = c.categoryLogic.GetCategories(ctx, int(userId), req.Page, req.PageSize)
+		if err == nil {
+			list = result.List
+			total = result.Total
+			page = result.Page
+			pageSize = result.PageSize
+		}
 	}
 
 	if err != nil {
@@ -25,7 +39,10 @@ func (c *ControllerV1) GetCategories(ctx context.Context, req *v1.GetCategoriesR
 	}
 
 	res = &v1.GetCategoriesRes{
-		List: make([]*v1.Category, 0, len(list)),
+		List:     make([]*v1.Category, 0, len(list)),
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
 	}
 	for _, item := range list {
 		res.List = append(res.List, &v1.Category{

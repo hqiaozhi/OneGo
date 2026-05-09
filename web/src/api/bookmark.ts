@@ -15,6 +15,9 @@ import type {
 	FetchFaviconResult,
 	PublicBookmarksParams,
 	PublicBookmarksResult,
+	ScanAllFaviconsResult,
+	GetScanProgressResult,
+	CancelScanResult,
 } from "@/types/bookmark";
 
 export const getBookmarksAPI = (params?: BookmarkListParams) => {
@@ -116,4 +119,25 @@ export const importBookmarksAPI = (data: ImportBookmarksParams) => {
     method: "post",
     data,
   }) as unknown as Promise<ImportResult>;
+};
+
+export const scanAllFaviconsAPI = () => {
+  return request<ScanAllFaviconsResult>({
+    url: `${BASE_API}/bookmarks/scan-all-favicons`,
+    method: "post",
+  }) as unknown as Promise<ScanAllFaviconsResult>;
+};
+
+export const getScanProgressAPI = () => {
+  return request<GetScanProgressResult>({
+    url: `${BASE_API}/bookmarks/scan-progress`,
+    method: "get",
+  }) as unknown as Promise<GetScanProgressResult>;
+};
+
+export const cancelScanAPI = () => {
+  return request<CancelScanResult>({
+    url: `${BASE_API}/bookmarks/cancel-scan`,
+    method: "post",
+  }) as unknown as Promise<CancelScanResult>;
 };

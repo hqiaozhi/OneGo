@@ -17,10 +17,15 @@ type Category struct {
 
 type GetCategoriesReq struct {
 	g.Meta `path:"categories" method:"GET" tags:"Category" summary:"获取分类列表"`
+	Page   int `json:"page" dc:"页码"`
+	PageSize int `json:"pageSize" dc:"每页数量"`
 }
 
 type GetCategoriesRes struct {
-	List []*Category `json:"list" dc:"分类列表"`
+	List  []*Category `json:"list" dc:"分类列表"`
+	Total int         `json:"total" dc:"总数"`
+	Page  int         `json:"page" dc:"当前页码"`
+	PageSize int     `json:"pageSize" dc:"每页数量"`
 }
 
 type CreateCategoryReq struct {

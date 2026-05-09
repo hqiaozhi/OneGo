@@ -3,6 +3,8 @@ package bookmark
 import (
 	"context"
 	"fmt"
+	"sync"
+	"sync/atomic"
 
 	"OneGo/internal/dao"
 	"OneGo/internal/model/entity"
@@ -126,6 +128,147 @@ func (b *Bookmark) FetchFavicon(ctx context.Context, userId int, url string) (*F
 	return &FetchFaviconResult{Icon: icon}, nil
 }
 
+type ScanAllFaviconsResult struct {
+	TaskID     string
+	IsNewTask  bool
+	TotalCount int
+}
+
+func (b *Bookmark) ScanAllFavicons(ctx context.Context, userId int) (*ScanAllFaviconsResult, error) {
+	taskManager := GetScanTaskManager()
+
+	// 清理旧任务
+	taskManager.CleanupOldTasks()
+
+	// 获取或创建任务
+	task, isNewTask := taskManager.GetOrCreateTask(userId)
+	if !isNewTask {
+		// 已有进行中的任务，直接返回
+		return &ScanAllFaviconsResult{
+			TaskID:     task.TaskID,
+			IsNewTask:  false,
+			TotalCount: task.TotalCount,
+		}, nil
+	}
+
+	// 获取用户没有icon的书签
+	var bookmarks []*entity.Bookmarks
+	err := dao.Bookmarks.Ctx(ctx).
+		Where(dao.Bookmarks.Columns().UserId, userId).
+		Where(dao.Bookmarks.Columns().Icon, "").
+		Scan(&bookmarks)
+	if err != nil {
+		taskManager.UpdateTaskStatus(userId, ScanTaskStatusFailed, err.Error())
+		return nil, err
+	}
+
+	totalCount := len(bookmarks)
+	task.TotalCount = totalCount
+
+	// 异步执行扫描
+	go func() {
+		const workerCount = 5
+		var (
+			scannedCount int32
+			failedCount  int32
+			processed    int32
+			wg           sync.WaitGroup
+		)
+
+		taskManager.UpdateTaskStatus(userId, ScanTaskStatusRunning, "")
+
+		// 创建任务通道
+		bookmarkChan := make(chan *entity.Bookmarks, len(bookmarks))
+		for _, bookmark := range bookmarks {
+			bookmarkChan <- bookmark
+		}
+		close(bookmarkChan)
+
+		// 启动5个工作协程
+		for i := 0; i < workerCount; i++ {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				faviconService := favicon.New(context.Background())
+
+				for bookmark := range bookmarkChan {
+					// 检查是否被取消
+					if taskManager.IsCancelled(userId) {
+						return
+					}
+
+					// 原子增加处理计数
+					currentIndex := atomic.AddInt32(&processed, 1)
+
+					// 更新进度
+					taskManager.UpdateTaskProgress(userId, int(currentIndex), bookmark.Url,
+						int(atomic.LoadInt32(&scannedCount)), int(atomic.LoadInt32(&failedCount)))
+
+					// 获取favicon
+					icon, err := faviconService.FetchFavicon(bookmark.Url)
+					if err != nil {
+						g.Log().Warningf(context.Background(), "failed to fetch favicon for bookmark %d (%s): %v", bookmark.Id, bookmark.Url, err)
+						atomic.AddInt32(&failedCount, 1)
+						taskManager.UpdateTaskProgress(userId, int(currentIndex), bookmark.Url,
+							int(atomic.LoadInt32(&scannedCount)), int(atomic.LoadInt32(&failedCount)))
+						continue
+					}
+
+					// 更新书签图标
+					_, err = dao.Bookmarks.Ctx(context.Background()).
+						Where(dao.Bookmarks.Columns().Id, bookmark.Id).
+						Data(g.Map{
+							dao.Bookmarks.Columns().Icon: icon,
+						}).
+						Update()
+					if err != nil {
+						g.Log().Warningf(context.Background(), "failed to update bookmark %d icon: %v", bookmark.Id, err)
+						atomic.AddInt32(&failedCount, 1)
+						taskManager.UpdateTaskProgress(userId, int(currentIndex), bookmark.Url,
+							int(atomic.LoadInt32(&scannedCount)), int(atomic.LoadInt32(&failedCount)))
+						continue
+					}
+
+					atomic.AddInt32(&scannedCount, 1)
+					taskManager.UpdateTaskProgress(userId, int(currentIndex), bookmark.Url,
+						int(atomic.LoadInt32(&scannedCount)), int(atomic.LoadInt32(&failedCount)))
+					g.Log().Infof(context.Background(), "successfully fetched favicon for bookmark %d: %s", bookmark.Id, icon)
+				}
+			}()
+		}
+
+		wg.Wait()
+
+		// 检查是否被取消
+		if taskManager.IsCancelled(userId) {
+			g.Log().Infof(context.Background(), "scan task cancelled for user %d", userId)
+			return
+		}
+
+		taskManager.UpdateTaskStatus(userId, ScanTaskStatusCompleted, "")
+		g.Log().Infof(context.Background(), "scan task completed for user %d: total %d, success %d, failed %d",
+			userId, totalCount, atomic.LoadInt32(&scannedCount), atomic.LoadInt32(&failedCount))
+	}()
+
+	return &ScanAllFaviconsResult{
+		TaskID:     task.TaskID,
+		IsNewTask:  true,
+		TotalCount: totalCount,
+	}, nil
+}
+
+// GetScanTaskProgress 获取扫描任务进度
+func (b *Bookmark) GetScanTaskProgress(userId int) (*ScanTask, bool) {
+	taskManager := GetScanTaskManager()
+	return taskManager.GetTask(userId)
+}
+
+// CancelScanTask 取消扫描任务
+func (b *Bookmark) CancelScanTask(userId int) bool {
+	taskManager := GetScanTaskManager()
+	return taskManager.CancelTask(userId)
+}
+
 // ========== 分类操作辅助函数 ==========
 
 // GetOrCreateCategory 获取或创建分类
@@ -140,7 +283,7 @@ func (b *Bookmark) GetOrCreateCategory(ctx context.Context, userId int, category
 		Where(dao.Categories.Columns().UserId, userId).
 		Where(dao.Categories.Columns().Name, categoryName).
 		Scan(&category)
-	
+
 	if err == nil && category.Id > 0 {
 		return category.Id, nil
 	}
@@ -161,11 +304,11 @@ func (b *Bookmark) GetOrCreateCategory(ctx context.Context, userId int, category
 		dao.Categories.Columns().CreatedAt: gtime.Now(),
 		dao.Categories.Columns().UpdatedAt: gtime.Now(),
 	}).Insert()
-	
+
 	if err != nil {
 		return 0, err
 	}
-	
+
 	id, _ := result.LastInsertId()
 	return int(id), nil
 }
@@ -183,7 +326,7 @@ func (b *Bookmark) ExportBookmarks(ctx context.Context, userId int, categoryId i
 	model := dao.Bookmarks.Ctx(ctx).
 		LeftJoin("categories", "categories.id = bookmarks.category_id").
 		Where(dao.Bookmarks.Columns().UserId, userId)
-	
+
 	if categoryId > 0 {
 		model = model.Where(dao.Bookmarks.Columns().CategoryId, categoryId)
 	}

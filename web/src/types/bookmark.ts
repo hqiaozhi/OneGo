@@ -109,3 +109,24 @@ export interface PublicBookmarksResult {
 	page: number;
 	pageSize: number;
 }
+
+export interface ScanAllFaviconsResult {
+	taskId: string;
+	isNewTask: boolean;
+	totalCount: number;
+}
+
+export interface GetScanProgressResult {
+	taskId: string;
+	status: 'pending' | 'running' | 'completed' | 'cancelled' | 'failed';
+	totalCount: number;
+	scannedCount: number;
+	failedCount: number;
+	currentIndex: number;
+	currentUrl: string;
+	error?: string;
+}
+
+export interface CancelScanResult {
+	success: boolean;
+}

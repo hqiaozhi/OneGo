@@ -24,4 +24,7 @@ type IBookmarkV1 interface {
 	ExportBookmarks(ctx context.Context, req *v1.ExportBookmarksReq) (res *v1.ExportBookmarksRes, err error)
 	ImportBookmarks(ctx context.Context, req *v1.ImportBookmarksReq) (res *v1.ImportBookmarksRes, err error)
 	FetchFavicon(ctx context.Context, req *v1.FetchFaviconReq) (res *v1.FetchFaviconRes, err error)
+	ScanAllFavicons(ctx context.Context, req *v1.ScanAllFaviconsReq) (res *v1.ScanAllFaviconsRes, err error)
+	GetScanProgress(ctx context.Context, req *v1.GetScanProgressReq) (res *v1.GetScanProgressRes, err error)
+	CancelScan(ctx context.Context, req *v1.CancelScanReq) (res *v1.CancelScanRes, err error)
 }

@@ -18,13 +18,40 @@ type CategoryInfo struct {
 	UpdatedAt string `json:"updatedAt"`
 }
 
-func (c *Category) GetCategories(ctx context.Context, userId int) ([]*CategoryInfo, error) {
+type GetCategoriesResult struct {
+	List     []*CategoryInfo
+	Total    int
+	Page     int
+	PageSize int
+}
+
+func (b *Category) GetCategories(ctx context.Context, userId int, page int, pageSize int) (*GetCategoriesResult, error) {
+	// 先获取总数
+	total, err := dao.Categories.Ctx(ctx).
+		Where(dao.Categories.Columns().UserId, userId).
+		Count()
+	if err != nil {
+		return nil, err
+	}
+
+	// 获取数据：如果 pageSize >= 10000 就返回全部
 	var list []*entity.Categories
-	err := dao.Categories.Ctx(ctx).
+	model := dao.Categories.Ctx(ctx).
 		Where(dao.Categories.Columns().UserId, userId).
 		OrderAsc(dao.Categories.Columns().Sort).
-		OrderAsc(dao.Categories.Columns().Id).
-		Scan(&list)
+		OrderAsc(dao.Categories.Columns().Id)
+
+	if pageSize < 10000 {
+		if page <= 0 {
+			page = 1
+		}
+		if pageSize <= 0 {
+			pageSize = 10
+		}
+		offset := (page - 1) * pageSize
+		model = model.Offset(offset).Limit(pageSize)
+	}
+	err = model.Scan(&list)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +77,13 @@ func (c *Category) GetCategories(ctx context.Context, userId int) ([]*CategoryIn
 			UpdatedAt: updatedAt,
 		})
 	}
-	return result, nil
+
+	return &GetCategoriesResult{
+		List:     result,
+		Total:    total,
+		Page:     page,
+		PageSize: pageSize,
+	}, nil
 }
 
 // GetPublicCategories 获取公开书签的分类
