@@ -23,19 +23,9 @@
         </div>
       </header>
       
-      <!-- 搜索区域 -->
-      <section class="search-section">
-        <SearchBox 
-          :bookmarks="bookmarks" 
-          :isLightTheme="!isDark"
-          @search="handleWebSearch" 
-        />
-      </section>
-      
-      <!-- 主内容区 -->
-      <main class="main-content">
-        <!-- 左侧分类菜单 -->
-        <aside class="sidebar">
+      <div class="content-layout">
+        <!-- 固定悬浮的分类菜单 -->
+        <aside class="sidebar-float">
           <CategoryMenu
             :categories="categories"
             :bookmarks="bookmarks"
@@ -45,16 +35,29 @@
           />
         </aside>
         
-        <!-- 右侧书签网格 -->
-        <section class="content-area">
-          <!-- 书签网格 -->
-          <BookmarkGrid
-            :bookmarks="filteredBookmarks"
-            :loading="loading"
-            :isLightTheme="!isDark"
-          />
-        </section>
-      </main>
+        <div class="content-wrapper">
+          <!-- 搜索区域 -->
+          <section class="search-section">
+            <SearchBox 
+              :bookmarks="bookmarks" 
+              :isLightTheme="!isDark"
+              @search="handleWebSearch" 
+            />
+          </section>
+          
+          <!-- 主内容区 -->
+          <main class="main-content">
+            <!-- 书签网格 -->
+            <section class="content-area">
+              <BookmarkGrid
+                :bookmarks="filteredBookmarks"
+                :loading="loading"
+                :isLightTheme="!isDark"
+              />
+            </section>
+          </main>
+        </div>
+      </div>
     </div>
     
     <!-- 滚动按钮 -->
@@ -163,6 +166,8 @@ const loadCategories = async () => {
 
 const handleCategorySelect = (categoryId: number | null) => {
   selectedCategoryId.value = categoryId;
+  // 分类切换后检查滚动条
+  setTimeout(checkScroll, 100);
 };
 
 const handleWebSearch = (_query: string) => {
@@ -188,10 +193,13 @@ const scrollToBottom = () => {
 };
 
 const checkScroll = () => {
-  // 检查内容是否超出视口
-  const documentHeight = document.documentElement.scrollHeight;
-  const viewportHeight = window.innerHeight;
-  showScrollButtons.value = documentHeight > viewportHeight;
+  // 使用 requestAnimationFrame 确保在DOM更新后检查
+  requestAnimationFrame(() => {
+    const documentHeight = document.documentElement.scrollHeight;
+    const viewportHeight = window.innerHeight;
+    // 检查是否有滚动条（文档高度大于视口高度）
+    showScrollButtons.value = documentHeight > viewportHeight + 1;
+  });
 };
 
 onMounted(() => {
@@ -324,24 +332,37 @@ onUnmounted(() => {
 
 
 
+.content-layout {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.sidebar-float {
+  position: sticky;
+  top: 120px;
+  width: 200px;
+  z-index: 100;
+  transform: translateX(calc(-100% - 20px));
+  margin-right: -200px;
+}
+
+.content-wrapper {
+  width: 100%;
+  max-width: 1000px;
+}
+
 .search-section {
   margin-bottom: 40px;
 }
 
 .main-content {
   display: flex;
-  gap: 20px;
-  align-items: flex-start;
-}
-
-.sidebar {
-  width: 250px;
-  flex-shrink: 0;
+  justify-content: center;
 }
 
 .content-area {
-  flex: 1;
-  min-width: 0;
+  width: 100%;
 }
 
 .scroll-buttons {
