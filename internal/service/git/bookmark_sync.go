@@ -154,11 +154,13 @@ func (git *Git) DeserializeBookmarks(ctx context.Context, userId int, data *Sync
 		return fmt.Errorf("clear bookmarks failed: %w", err)
 	}
 
-	// 插入新分类
+	// 第一步：先插入所有分类（ParentId 暂时设为 0），建立原始 ID 和新 ID 的映射
+	idMap := make(map[int]int)
 	for _, c := range data.Categories {
+		originalId := c.Id
 		result, err := dao.Categories.Ctx(ctx).Data(map[string]interface{}{
 			dao.Categories.Columns().UserId:   userId,
-			dao.Categories.Columns().ParentId: c.ParentId,
+			dao.Categories.Columns().ParentId: 0,
 			dao.Categories.Columns().Name:     c.Name,
 			dao.Categories.Columns().Icon:     c.Icon,
 			dao.Categories.Columns().Sort:     c.Sort,
@@ -167,13 +169,25 @@ func (git *Git) DeserializeBookmarks(ctx context.Context, userId int, data *Sync
 			return fmt.Errorf("insert category failed: %w", err)
 		}
 		newId, _ := result.LastInsertId()
-		c.Id = int(newId)
+		idMap[originalId] = int(newId)
 	}
 
-	// 建立 ID 映射
-	idMap := make(map[int]int)
+	// 第二步：更新所有分类的 ParentId
 	for _, c := range data.Categories {
-		idMap[c.Id] = c.Id
+		newId := idMap[c.Id]
+		newParentId := idMap[c.ParentId]
+		if newParentId == 0 {
+			newParentId = c.ParentId
+		}
+		
+		_, err := dao.Categories.Ctx(ctx).
+			Where(dao.Categories.Columns().Id, newId).
+			Data(map[string]interface{}{
+				dao.Categories.Columns().ParentId: newParentId,
+			}).Update()
+		if err != nil {
+			return fmt.Errorf("update category parent failed: %w", err)
+		}
 	}
 
 	// 插入新书签
