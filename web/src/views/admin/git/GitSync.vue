@@ -19,10 +19,7 @@
           ref="statusRef"
           @sync-success="handleSyncSuccess"
         />
-        <GitConfig
-          v-if="activeTab === 'config'"
-          ref="configRef"
-        />
+        <GitConfig v-if="activeTab === 'config'" ref="configRef" />
         <CommitHistory
           v-if="activeTab === 'history'"
           ref="historyRef"
@@ -57,7 +54,8 @@ const restoreTabState = () => {
 
 // 保存标签页状态到 localStorage
 const saveTabState = () => {
-  if (activeTab.value) { // 只有当标签页有值时才保存
+  if (activeTab.value) {
+    // 只有当标签页有值时才保存
     localStorage.setItem(STORAGE_KEY, activeTab.value);
   }
 };

@@ -1,23 +1,23 @@
 import request, { BASE_API } from "./request";
 import type {
-	BookmarkListParams,
-	BookmarkListResult,
-	CreateBookmarkParams,
-	UpdateBookmarkParams,
-	BatchDeleteParams,
-	DeleteResult,
-	BatchMoveParams,
-	BatchUpdateTagsParams,
-	ExportBookmarksParams,
-	ExportBookmarksResult,
-	ImportBookmarksParams,
-	ImportResult,
-	FetchFaviconResult,
-	PublicBookmarksParams,
-	PublicBookmarksResult,
-	ScanAllFaviconsResult,
-	GetScanProgressResult,
-	CancelScanResult,
+  BookmarkListParams,
+  BookmarkListResult,
+  CreateBookmarkParams,
+  UpdateBookmarkParams,
+  BatchDeleteParams,
+  DeleteResult,
+  BatchMoveParams,
+  BatchUpdateTagsParams,
+  ExportBookmarksParams,
+  ExportBookmarksResult,
+  ImportBookmarksParams,
+  ImportResult,
+  FetchFaviconResult,
+  PublicBookmarksParams,
+  PublicBookmarksResult,
+  ScanAllFaviconsResult,
+  GetScanProgressResult,
+  CancelScanResult,
 } from "@/types/bookmark";
 
 export const getBookmarksAPI = (params?: BookmarkListParams) => {
@@ -59,19 +59,19 @@ export const visitBookmarkAPI = (id: number) => {
 };
 
 export const fetchFaviconAPI = (url: string) => {
-	return request<FetchFaviconResult>({
-		url: `${BASE_API}/bookmarks/fetch-favicon`,
-		method: "post",
-		data: { url },
-	}) as unknown as Promise<FetchFaviconResult>;
+  return request<FetchFaviconResult>({
+    url: `${BASE_API}/bookmarks/fetch-favicon`,
+    method: "post",
+    data: { url },
+  }) as unknown as Promise<FetchFaviconResult>;
 };
 
 export const getPublicBookmarksAPI = (params?: PublicBookmarksParams) => {
-	return request<PublicBookmarksResult>({
-		url: `${BASE_API}/bookmarks/public`,
-		method: "get",
-		params,
-	}) as unknown as Promise<PublicBookmarksResult>;
+  return request<PublicBookmarksResult>({
+    url: `${BASE_API}/bookmarks/public`,
+    method: "get",
+    params,
+  }) as unknown as Promise<PublicBookmarksResult>;
 };
 
 export const batchDeleteBookmarksAPI = (data: BatchDeleteParams) => {
@@ -121,7 +121,9 @@ export const importBookmarksAPI = (data: ImportBookmarksParams) => {
   }) as unknown as Promise<ImportResult>;
 };
 
-export const scanAllFaviconsAPI = (mode: 'incremental' | 'full' = 'incremental') => {
+export const scanAllFaviconsAPI = (
+  mode: "incremental" | "full" = "incremental",
+) => {
   return request<ScanAllFaviconsResult>({
     url: `${BASE_API}/bookmarks/scan-all-favicons`,
     method: "post",

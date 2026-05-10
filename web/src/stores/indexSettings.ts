@@ -40,16 +40,23 @@ export const useIndexSettingsStore = defineStore("indexSettings", () => {
     try {
       const dataToSave = JSON.stringify(settings.value);
       const dataSize = new Blob([dataToSave]).size;
-      console.log(`[indexSettings] 保存设置，数据大小: ${(dataSize / 1024).toFixed(2)}KB`);
-      
+      console.log(
+        `[indexSettings] 保存设置，数据大小: ${(dataSize / 1024).toFixed(2)}KB`,
+      );
+
       localStorage.setItem(STORAGE_KEY, dataToSave);
       console.log("[indexSettings] 设置保存成功");
     } catch (e) {
       console.error("[indexSettings] 保存失败:", e);
-      
+
       // 检查是否是配额问题
-      if (e instanceof DOMException && (e.name === 'QuotaExceededError' || e.code === 22)) {
-        console.error("[indexSettings] localStorage 配额不足，尝试清理历史数据或使用默认设置");
+      if (
+        e instanceof DOMException &&
+        (e.name === "QuotaExceededError" || e.code === 22)
+      ) {
+        console.error(
+          "[indexSettings] localStorage 配额不足，尝试清理历史数据或使用默认设置",
+        );
       }
     }
   }
@@ -63,7 +70,10 @@ export const useIndexSettingsStore = defineStore("indexSettings", () => {
 
   function setBackground(background: string) {
     // 如果是图片，也保存到 customImage
-    if (background && (background.startsWith("data:image") || background.startsWith("http"))) {
+    if (
+      background &&
+      (background.startsWith("data:image") || background.startsWith("http"))
+    ) {
       settings.value.customImage = background;
     }
     settings.value.background = background;
@@ -72,7 +82,10 @@ export const useIndexSettingsStore = defineStore("indexSettings", () => {
 
   function setBackgroundWithTheme(background: string, theme: "light" | "dark") {
     // 如果是图片，也保存到 customImage
-    if (background && (background.startsWith("data:image") || background.startsWith("http"))) {
+    if (
+      background &&
+      (background.startsWith("data:image") || background.startsWith("http"))
+    ) {
       settings.value.customImage = background;
     }
     settings.value.theme = theme;
@@ -93,7 +106,11 @@ export const useIndexSettingsStore = defineStore("indexSettings", () => {
   function clearCustomImage() {
     settings.value.customImage = "";
     // 如果当前正在使用自定义图片，也清除背景
-    if (settings.value.background && (settings.value.background.startsWith("data:image") || settings.value.background.startsWith("http"))) {
+    if (
+      settings.value.background &&
+      (settings.value.background.startsWith("data:image") ||
+        settings.value.background.startsWith("http"))
+    ) {
       settings.value.background = "";
     }
     saveSettings();

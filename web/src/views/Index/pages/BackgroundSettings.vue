@@ -1,5 +1,8 @@
 <template>
-  <div class="background-settings-wrapper" :class="{ 'theme-light': isLightTheme }">
+  <div
+    class="background-settings-wrapper"
+    :class="{ 'theme-light': isLightTheme }"
+  >
     <el-popover
       placement="bottom"
       :width="300"
@@ -20,28 +23,37 @@
             />
           </div>
         </div>
-        
+
         <div class="settings-section">
           <h4 class="section-title">自定义图片</h4>
           <div class="custom-upload">
             <!-- 有保存的自定义图片 -->
             <div v-if="hasSavedCustomImage" class="custom-image-preview">
               <div class="preview-container">
-                <img :src="indexSettings.customImage" alt="已保存的背景" class="preview-image" />
+                <img
+                  :src="indexSettings.customImage"
+                  alt="已保存的背景"
+                  class="preview-image"
+                />
               </div>
-              <div class="preview-status" :class="{ 'is-active': isUsingCustomImage }">
-                <el-icon v-if="isUsingCustomImage" class="status-icon"><Select /></el-icon>
-                <span>{{ isUsingCustomImage ? '当前使用中' : '已保存' }}</span>
+              <div
+                class="preview-status"
+                :class="{ 'is-active': isUsingCustomImage }"
+              >
+                <el-icon v-if="isUsingCustomImage" class="status-icon"
+                  ><Select
+                /></el-icon>
+                <span>{{ isUsingCustomImage ? "当前使用中" : "已保存" }}</span>
               </div>
               <div class="preview-actions">
-                <el-button 
-                  size="small" 
-                  type="primary" 
+                <el-button
+                  size="small"
+                  type="primary"
                   @click="useSavedCustomImage"
                   :disabled="isUsingCustomImage"
                 >
                   <el-icon><Check /></el-icon>
-                  {{ isUsingCustomImage ? '正在使用' : '使用此背景' }}
+                  {{ isUsingCustomImage ? "正在使用" : "使用此背景" }}
                 </el-button>
                 <el-upload
                   class="reupload-btn"
@@ -56,7 +68,11 @@
                     重新上传
                   </el-button>
                 </el-upload>
-                <el-button size="small" type="danger" @click="deleteCustomImage">
+                <el-button
+                  size="small"
+                  type="danger"
+                  @click="deleteCustomImage"
+                >
                   <el-icon><Delete /></el-icon>
                   删除
                 </el-button>
@@ -80,21 +96,24 @@
             </div>
           </div>
         </div>
-        
+
         <div class="settings-section">
           <h4 class="section-title">背景色</h4>
           <div class="color-picker">
-            <el-color-picker v-model="backgroundColor" @change="handleColorChange" />
+            <el-color-picker
+              v-model="backgroundColor"
+              @change="handleColorChange"
+            />
           </div>
         </div>
-        
+
         <div class="settings-section">
           <el-button size="small" @click="resetBackground" style="width: 100%">
             重置默认
           </el-button>
         </div>
       </div>
-      
+
       <template #reference>
         <el-button circle class="bg-settings-btn">
           <el-icon><Picture /></el-icon>
@@ -106,7 +125,14 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
-import { Plus, Picture, Refresh, Delete, Check, Select } from "@element-plus/icons-vue";
+import {
+  Plus,
+  Picture,
+  Refresh,
+  Delete,
+  Check,
+  Select,
+} from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { useIndexSettingsStore } from "@/stores/indexSettings";
 
@@ -193,19 +219,27 @@ const isUsingCustomImage = computed(() => {
 });
 
 // 监听背景变化，同步更新颜色选择器
-watch(currentBackground, (bg) => {
-  if (bg) {
-    // 查找对应的预设背景
-    const preset = presetBackgrounds.find(p => p.url === bg);
-    if (preset) {
-      backgroundColor.value = preset.color;
-    } else if (bg.startsWith("#")) {
-      backgroundColor.value = bg;
+watch(
+  currentBackground,
+  (bg) => {
+    if (bg) {
+      // 查找对应的预设背景
+      const preset = presetBackgrounds.find((p) => p.url === bg);
+      if (preset) {
+        backgroundColor.value = preset.color;
+      } else if (bg.startsWith("#")) {
+        backgroundColor.value = bg;
+      }
     }
-  }
-}, { immediate: true });
+  },
+  { immediate: true },
+);
 
-const selectBackground = (url: string, theme: "light" | "dark", color: string) => {
+const selectBackground = (
+  url: string,
+  theme: "light" | "dark",
+  color: string,
+) => {
   backgroundColor.value = color;
   indexSettings.setBackgroundWithTheme(url, theme);
   showPopover.value = false;
@@ -226,7 +260,7 @@ const handleUploadSuccess = (_response: unknown) => {
 const beforeUpload = (file: File) => {
   const isImage = file.type.startsWith("image/");
   const isLt5M = file.size / 1024 / 1024 < 5;
-  
+
   if (!isImage) {
     ElMessage.error("只能上传图片文件!");
     return false;
@@ -235,40 +269,46 @@ const beforeUpload = (file: File) => {
     ElMessage.error("图片大小不能超过 5MB!");
     return false;
   }
-  
+
   // 将文件转换为DataURL
   const reader = new FileReader();
   reader.onload = (e) => {
     const dataUrl = e.target?.result as string;
     // 尝试压缩图片，减小大小
-    compressImage(dataUrl).then((compressedDataUrl) => {
-      // 设置背景，同时根据图片设置主题（默认深色）
-      indexSettings.setBackgroundWithTheme(compressedDataUrl, "dark");
-      ElMessage.success("背景上传成功");
-      showPopover.value = false;
-    }).catch(() => {
-      // 压缩失败，直接使用原图
-      indexSettings.setBackgroundWithTheme(dataUrl, "dark");
-      ElMessage.success("背景上传成功");
-      showPopover.value = false;
-    });
+    compressImage(dataUrl)
+      .then((compressedDataUrl) => {
+        // 设置背景，同时根据图片设置主题（默认深色）
+        indexSettings.setBackgroundWithTheme(compressedDataUrl, "dark");
+        ElMessage.success("背景上传成功");
+        showPopover.value = false;
+      })
+      .catch(() => {
+        // 压缩失败，直接使用原图
+        indexSettings.setBackgroundWithTheme(dataUrl, "dark");
+        ElMessage.success("背景上传成功");
+        showPopover.value = false;
+      });
   };
   reader.onerror = () => {
     ElMessage.error("文件读取失败，请重试");
   };
   reader.readAsDataURL(file);
-  
+
   return false; // 阻止自动上传
 };
 
 // 图片压缩函数
-const compressImage = (dataUrl: string, maxWidth = 1920, maxHeight = 1080): Promise<string> => {
+const compressImage = (
+  dataUrl: string,
+  maxWidth = 1920,
+  maxHeight = 1080,
+): Promise<string> => {
   return new Promise((resolve, reject) => {
     const img = new Image();
     img.onload = () => {
       let width = img.width;
       let height = img.height;
-      
+
       // 计算缩放比例
       if (width > maxWidth) {
         height = Math.round((height * maxWidth) / width);
@@ -278,7 +318,7 @@ const compressImage = (dataUrl: string, maxWidth = 1920, maxHeight = 1080): Prom
         width = Math.round((width * maxHeight) / height);
         height = maxHeight;
       }
-      
+
       // 使用canvas压缩
       const canvas = document.createElement("canvas");
       canvas.width = width;
@@ -289,7 +329,7 @@ const compressImage = (dataUrl: string, maxWidth = 1920, maxHeight = 1080): Prom
         return;
       }
       ctx.drawImage(img, 0, 0, width, height);
-      
+
       // 转换为jpeg，质量0.8
       resolve(canvas.toDataURL("image/jpeg", 0.8));
     };
@@ -315,7 +355,7 @@ function isDarkColor(color: string): boolean {
   }
   // 渐变等复杂颜色，默认返回 true（暗色）
   return true;
-};
+}
 
 // 使用保存的自定义图片
 const useSavedCustomImage = () => {
@@ -342,7 +382,7 @@ const resetBackground = () => {
 
 .settings-section {
   margin-bottom: 20px;
-  
+
   &:last-child {
     margin-bottom: 0;
   }
@@ -369,7 +409,7 @@ const resetBackground = () => {
   background-size: cover;
   background-position: center;
   border: 2px solid transparent;
-  
+
   &.active {
     border-color: #409eff;
     box-shadow: 0 0 0 2px rgba(64, 158, 255, 0.3);
@@ -381,7 +421,7 @@ const resetBackground = () => {
   .reupload-btn {
     width: 100%;
   }
-  
+
   .upload-placeholder {
     display: flex;
     flex-direction: column;
@@ -392,46 +432,46 @@ const resetBackground = () => {
     border: 2px dashed #dcdfe6;
     border-radius: 8px;
     cursor: pointer;
-    
+
     &:hover {
       border-color: #409eff;
     }
-    
+
     .upload-icon {
       font-size: 24px;
       color: #909399;
     }
-    
+
     .upload-text {
       font-size: 14px;
       color: #909399;
     }
   }
-  
+
   .custom-image-preview {
     width: 100%;
     display: flex;
     flex-direction: column;
     gap: 12px;
-    
+
     .preview-container {
       width: 100%;
       aspect-ratio: 16/9;
       border-radius: 8px;
       overflow: hidden;
       border: 2px solid #e4e7ed;
-      
+
       &:hover {
         border-color: #409eff;
       }
-      
+
       .preview-image {
         width: 100%;
         height: 100%;
         object-fit: cover;
       }
     }
-    
+
     .preview-status {
       display: flex;
       align-items: center;
@@ -442,25 +482,25 @@ const resetBackground = () => {
       font-size: 12px;
       background-color: #f5f7fa;
       color: #909399;
-      
+
       &.is-active {
         background-color: #ecf5ff;
         color: #409eff;
-        
+
         .status-icon {
           color: #67c23a;
         }
       }
-      
+
       .status-icon {
         font-size: 14px;
       }
     }
-    
+
     .preview-actions {
       display: flex;
       gap: 8px;
-      
+
       .el-button {
         flex: 1;
       }
@@ -480,7 +520,7 @@ const resetBackground = () => {
   width: 40px;
   height: 40px;
   font-size: 20px;
-  
+
   &:hover {
     background: rgba(255, 255, 255, 0.25);
     color: white;
@@ -492,7 +532,7 @@ const resetBackground = () => {
   .bg-settings-btn {
     background: rgba(0, 0, 0, 0.08);
     color: #606266;
-    
+
     &:hover {
       background: rgba(0, 0, 0, 0.12);
       color: #303133;

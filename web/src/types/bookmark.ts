@@ -91,42 +91,42 @@ export interface ImportResult {
 }
 
 export interface FetchFaviconResult {
-	icon: string;
+  icon: string;
 }
 
 export interface PublicBookmarksParams {
-	keyword?: string;
-	tags?: string;
-	sortBy?: string;
-	sortOrder?: string;
-	page?: number;
-	pageSize?: number;
+  keyword?: string;
+  tags?: string;
+  sortBy?: string;
+  sortOrder?: string;
+  page?: number;
+  pageSize?: number;
 }
 
 export interface PublicBookmarksResult {
-	list: Bookmark[];
-	total: number;
-	page: number;
-	pageSize: number;
+  list: Bookmark[];
+  total: number;
+  page: number;
+  pageSize: number;
 }
 
 export interface ScanAllFaviconsResult {
-	taskId: string;
-	isNewTask: boolean;
-	totalCount: number;
+  taskId: string;
+  isNewTask: boolean;
+  totalCount: number;
 }
 
 export interface GetScanProgressResult {
-	taskId: string;
-	status: 'pending' | 'running' | 'completed' | 'cancelled' | 'failed';
-	totalCount: number;
-	scannedCount: number;
-	failedCount: number;
-	currentIndex: number;
-	currentUrl: string;
-	error?: string;
+  taskId: string;
+  status: "pending" | "running" | "completed" | "cancelled" | "failed";
+  totalCount: number;
+  scannedCount: number;
+  failedCount: number;
+  currentIndex: number;
+  currentUrl: string;
+  error?: string;
 }
 
 export interface CancelScanResult {
-	success: boolean;
+  success: boolean;
 }

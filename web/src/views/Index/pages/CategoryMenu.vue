@@ -9,7 +9,7 @@
         <el-icon><FolderOpened /></el-icon>
         <span>最近</span>
       </div>
-      
+
       <div
         v-for="category in categories"
         :key="category.id"
@@ -72,24 +72,24 @@ const selectCategory = (categoryId: number | null) => {
   overflow-x: visible;
   flex: 1;
   padding: 0 4px 0 8px;
-  
+
   &::-webkit-scrollbar {
     width: 6px;
   }
-  
+
   &::-webkit-scrollbar-track {
     background: transparent;
   }
-  
+
   &::-webkit-scrollbar-thumb {
     background: transparent;
     border-radius: 3px;
   }
-  
+
   &:hover::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.3);
   }
-  
+
   &:hover::-webkit-scrollbar-track {
     background: rgba(255, 255, 255, 0.1);
   }
@@ -106,18 +106,18 @@ const selectCategory = (categoryId: number | null) => {
   transition: all 0.2s;
   position: relative;
   flex-shrink: 0;
-  
+
   &:hover {
     background: rgba(255, 255, 255, 0.15);
     transform: translateX(2px);
   }
-  
+
   &.active {
     background: rgba(64, 158, 255, 0.35);
     color: white;
-    
+
     &::before {
-      content: '';
+      content: "";
       position: absolute;
       left: 0;
       top: 0;
@@ -128,7 +128,7 @@ const selectCategory = (categoryId: number | null) => {
       z-index: 10;
     }
   }
-  
+
   .category-name {
     flex: 1;
     font-size: 13px;
@@ -136,7 +136,7 @@ const selectCategory = (categoryId: number | null) => {
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  
+
   .category-count {
     background: rgba(255, 255, 255, 0.15);
     padding: 2px 8px;
@@ -152,37 +152,37 @@ const selectCategory = (categoryId: number | null) => {
   background: rgba(255, 255, 255, 0.95);
   border: 1px solid rgba(0, 0, 0, 0.08);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-  
+
   .category-list {
     &::-webkit-scrollbar-thumb {
       background: transparent;
     }
-    
+
     &:hover::-webkit-scrollbar-thumb {
       background: rgba(0, 0, 0, 0.15);
     }
-    
+
     &:hover::-webkit-scrollbar-track {
       background: rgba(0, 0, 0, 0.05);
     }
   }
-  
+
   .category-item {
     color: #606266;
-    
+
     &:hover {
       background: rgba(0, 0, 0, 0.06);
     }
-    
+
     &.active {
       background: rgba(64, 158, 255, 0.12);
       color: #409eff;
-      
+
       &::before {
         background: #409eff;
       }
     }
-    
+
     .category-count {
       background: rgba(0, 0, 0, 0.08);
       color: #909399;

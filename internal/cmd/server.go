@@ -39,16 +39,17 @@ func (m *CMD) runApp(ctx context.Context, cmd *cli.Command) error {
 	// 例如命令：gf pack resource/public/html/dist internal/packed/data.go -n packed
 	// resource/public/html/dist的最后的目录为dist
 	// 需要导入 _ "OneGo/internal/packed" 才能直接使用
-	// s.SetServerRoot("dist") // 设置后访问 / 即可访问到dist下的静态资源
+	s.SetServerRoot("dist") // 设置后访问 / 即可访问到dist下的静态资源
 	// 重写(结合前端的路由和路由模式来设置)
 	s.SetRewriteMap(map[string]string{
-		"/register":            "/",
-		"/admin":               "/",
-		"/admin/task":          "/",
-		"/admin/files":         "/",
-		"/admin/registries":    "/",
-		"/admin/settings/user": "/",
-		"/admin/settings/totp": "/",
+		"/register":                   "/",
+		"/admin":                      "/",
+		"/admin/bookmarks":            "/",
+		"/admin/categories":           "/",
+		"/admin/git":                  "/",
+		"/admin/settings/user":        "/",
+		"/admin/settings/totp":        "/",
+		"/admin/settings/preferences": "/",
 	})
 
 	s.Group("/api/v1", func(group *ghttp.RouterGroup) {

@@ -4,10 +4,10 @@
       <el-icon class="is-loading" :size="40"><Loading /></el-icon>
       <span>加载中...</span>
     </div>
-    
+
     <template v-else>
       <el-empty v-if="bookmarks.length === 0" description="暂无书签" />
-      
+
       <div v-else class="grid-container">
         <div
           v-for="bookmark in bookmarks"
@@ -31,7 +31,7 @@
               <el-icon size="12"><Lock /></el-icon>
             </span>
           </div>
-          
+
           <div v-if="bookmark.tags" class="bookmark-tags">
             <span
               v-for="(tag, idx) in getTags(bookmark.tags)"
@@ -41,7 +41,7 @@
               {{ tag }}
             </span>
           </div>
-          
+
           <div v-if="bookmark.description" class="bookmark-desc">
             {{ bookmark.description }}
           </div>
@@ -63,7 +63,10 @@ defineProps<{
 }>();
 
 const getTags = (tagsStr: string) => {
-  return tagsStr.split(",").filter((t) => t.trim()).slice(0, 4);
+  return tagsStr
+    .split(",")
+    .filter((t) => t.trim())
+    .slice(0, 4);
 };
 
 const visitBookmark = (bookmark: Bookmark) => {
@@ -115,7 +118,7 @@ const handleIconError = (e: Event) => {
   cursor: pointer;
   transition: all 0.2s;
   backdrop-filter: blur(10px);
-  
+
   &:hover {
     background: rgba(255, 255, 255, 0.12);
     transform: translateY(-2px);
@@ -158,7 +161,7 @@ const handleIconError = (e: Event) => {
   align-items: center;
   justify-content: center;
   color: white;
-  
+
   &.hidden {
     display: none;
   }
@@ -211,35 +214,35 @@ const handleIconError = (e: Event) => {
   .loading-state {
     color: #909399;
   }
-  
+
   .bookmark-card {
     background: rgba(255, 255, 255, 0.95);
     border: 1px solid rgba(0, 0, 0, 0.1);
-    
+
     &:hover {
       background: white;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
     }
   }
-  
+
   .private-badge {
     background: rgba(0, 0, 0, 0.08);
     color: #909399;
   }
-  
+
   .favicon-placeholder {
     background: rgba(64, 158, 255, 0.15);
     color: #409eff;
   }
-  
+
   .bookmark-name {
     color: #303133;
   }
-  
+
   .bookmark-desc {
     color: #606266;
   }
-  
+
   .bookmark-tag {
     background: rgba(0, 0, 0, 0.08);
     color: #909399;

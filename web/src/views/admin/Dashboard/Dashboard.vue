@@ -8,7 +8,9 @@
               <el-icon><User /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ overviewData?.stats?.totalUsers || 0 }}</div>
+              <div class="stat-value">
+                {{ overviewData?.stats?.totalUsers || 0 }}
+              </div>
               <div class="stat-label">用户总数</div>
             </div>
           </div>
@@ -21,7 +23,9 @@
               <el-icon><Star /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ overviewData?.stats?.totalBookmarks || 0 }}</div>
+              <div class="stat-value">
+                {{ overviewData?.stats?.totalBookmarks || 0 }}
+              </div>
               <div class="stat-label">书签总数</div>
             </div>
           </div>
@@ -34,7 +38,9 @@
               <el-icon><Folder /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ overviewData?.stats?.totalCategories || 0 }}</div>
+              <div class="stat-value">
+                {{ overviewData?.stats?.totalCategories || 0 }}
+              </div>
               <div class="stat-label">分类总数</div>
             </div>
           </div>
@@ -47,7 +53,9 @@
               <el-icon><View /></el-icon>
             </div>
             <div class="stat-info">
-              <div class="stat-value">{{ overviewData?.stats?.totalVisitCount || 0 }}</div>
+              <div class="stat-value">
+                {{ overviewData?.stats?.totalVisitCount || 0 }}
+              </div>
               <div class="stat-label">总访问次数</div>
             </div>
           </div>
@@ -55,7 +63,7 @@
       </el-col>
     </el-row>
 
-    <el-row :gutter="20" style="margin-top: 20px;">
+    <el-row :gutter="20" style="margin-top: 20px">
       <el-col :xs="24" :lg="12">
         <el-card shadow="hover" class="section-card">
           <template #header>
@@ -66,17 +74,23 @@
           <div class="git-status">
             <div class="status-item">
               <span class="status-label">同步状态：</span>
-              <el-tag :type="overviewData?.gitStatus?.synced ? 'success' : 'warning'">
-                {{ overviewData?.gitStatus?.synced ? '已同步' : '未同步' }}
+              <el-tag
+                :type="overviewData?.gitStatus?.synced ? 'success' : 'warning'"
+              >
+                {{ overviewData?.gitStatus?.synced ? "已同步" : "未同步" }}
               </el-tag>
             </div>
             <div class="status-item">
               <span class="status-label">状态详情：</span>
-              <span class="status-text">{{ overviewData?.gitStatus?.status || '暂无' }}</span>
+              <span class="status-text">{{
+                overviewData?.gitStatus?.status || "暂无"
+              }}</span>
             </div>
             <div class="status-item">
               <span class="status-label">最后同步：</span>
-              <span class="status-text">{{ overviewData?.gitStatus?.lastSync || '未同步过' }}</span>
+              <span class="status-text">{{
+                overviewData?.gitStatus?.lastSync || "未同步过"
+              }}</span>
             </div>
           </div>
         </el-card>
@@ -93,14 +107,17 @@
               {{ overviewData?.stats?.publicBookmarks || 0 }}
             </el-descriptions-item>
             <el-descriptions-item label="私有书签数">
-              {{ (overviewData?.stats?.totalBookmarks || 0) - (overviewData?.stats?.publicBookmarks || 0) }}
+              {{
+                (overviewData?.stats?.totalBookmarks || 0) -
+                (overviewData?.stats?.publicBookmarks || 0)
+              }}
             </el-descriptions-item>
           </el-descriptions>
         </el-card>
       </el-col>
     </el-row>
 
-    <el-row :gutter="20" style="margin-top: 20px;">
+    <el-row :gutter="20" style="margin-top: 20px">
       <el-col :xs="24" :lg="12">
         <el-card shadow="hover" class="section-card">
           <template #header>
@@ -109,13 +126,21 @@
             </div>
           </template>
           <div class="bookmark-list">
-            <div v-if="!overviewData?.recentBookmarks?.length" class="empty-state">
+            <div
+              v-if="!overviewData?.recentBookmarks?.length"
+              class="empty-state"
+            >
               <el-empty description="暂无书签" />
             </div>
             <div v-else>
-              <div v-for="bookmark in overviewData?.recentBookmarks" :key="bookmark.id" class="bookmark-item" @click="handleBookmarkClick(bookmark.url)">
+              <div
+                v-for="bookmark in overviewData?.recentBookmarks"
+                :key="bookmark.id"
+                class="bookmark-item"
+                @click="handleBookmarkClick(bookmark.url)"
+              >
                 <div class="bookmark-icon">
-                  <img v-if="bookmark.icon" :src="bookmark.icon" alt="">
+                  <img v-if="bookmark.icon" :src="bookmark.icon" alt="" />
                   <el-icon v-else><Link /></el-icon>
                 </div>
                 <div class="bookmark-info">
@@ -125,7 +150,9 @@
                       <el-icon><View /></el-icon>
                       {{ bookmark.visitCount }}
                     </span>
-                    <span class="meta-item">{{ formatDate(bookmark.createdAt) }}</span>
+                    <span class="meta-item">{{
+                      formatDate(bookmark.createdAt)
+                    }}</span>
                   </div>
                 </div>
               </div>
@@ -141,13 +168,21 @@
             </div>
           </template>
           <div class="bookmark-list">
-            <div v-if="!overviewData?.popularBookmarks?.length" class="empty-state">
+            <div
+              v-if="!overviewData?.popularBookmarks?.length"
+              class="empty-state"
+            >
               <el-empty description="暂无书签" />
             </div>
             <div v-else>
-              <div v-for="bookmark in overviewData?.popularBookmarks" :key="bookmark.id" class="bookmark-item" @click="handleBookmarkClick(bookmark.url)">
+              <div
+                v-for="bookmark in overviewData?.popularBookmarks"
+                :key="bookmark.id"
+                class="bookmark-item"
+                @click="handleBookmarkClick(bookmark.url)"
+              >
                 <div class="bookmark-icon">
-                  <img v-if="bookmark.icon" :src="bookmark.icon" alt="">
+                  <img v-if="bookmark.icon" :src="bookmark.icon" alt="" />
                   <el-icon v-else><Link /></el-icon>
                 </div>
                 <div class="bookmark-info">
@@ -157,7 +192,9 @@
                       <el-icon><View /></el-icon>
                       {{ bookmark.visitCount }}
                     </span>
-                    <span class="meta-item">{{ formatDate(bookmark.createdAt) }}</span>
+                    <span class="meta-item">{{
+                      formatDate(bookmark.createdAt)
+                    }}</span>
                   </div>
                 </div>
               </div>

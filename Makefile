@@ -22,7 +22,7 @@ dist-dev: format
 
 copy: dist-pro
 	mkdir -p resource/public/html/
-	cp -r web/dist resource/public/html/
+	rm -rf resource/public/html/dist && cp -r web/dist resource/public/html/
 
 pack: copy
 	gf pack resource/public/html/dist internal/packed/data.go -n packed -y
@@ -33,7 +33,7 @@ run-pro: pack
 run-dev: dist-dev pack
 	go run main.go
 
-build-all: copy
+build-all: pack
 	GOOS=linux GOARCH=amd64 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ./bin/$(APP_NAME)-amd64-$(VERSION)
 	GOOS=linux GOARCH=arm64 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ./bin/$(APP_NAME)-arm64-$(VERSION)
 	GOOS=linux GOARCH=arm GOARM=7 go build -ldflags="-X main.VERSION=$(VERSION) -X main.COMMIT_ID=$(GIT_COMMIT)" -o ./bin/$(APP_NAME)-armv7-$(VERSION)

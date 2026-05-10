@@ -43,20 +43,28 @@
       >
         <template #suffix>
           <!-- 清除按钮 -->
-          <el-icon class="clear-icon" @click.stop="clearSearch" v-if="searchQuery">
+          <el-icon
+            class="clear-icon"
+            @click.stop="clearSearch"
+            v-if="searchQuery"
+          >
             <Close />
           </el-icon>
           <!-- 搜索按钮 -->
-          <el-icon class="search-icon" @click.stop="handleSearch" :style="{ marginLeft: searchQuery ? '8px' : '0' }">
+          <el-icon
+            class="search-icon"
+            @click.stop="handleSearch"
+            :style="{ marginLeft: searchQuery ? '8px' : '0' }"
+          >
             <Search />
           </el-icon>
         </template>
       </el-input>
     </div>
-    
+
     <!-- 书签建议下拉框 -->
-    <div 
-      v-if="showSuggestions && filteredBookmarks.length > 0" 
+    <div
+      v-if="showSuggestions && filteredBookmarks.length > 0"
       class="suggestions-dropdown"
     >
       <div class="suggestions-header">
@@ -84,10 +92,14 @@
           </div>
           <div class="suggestion-content">
             <div class="suggestion-name">{{ bookmark.name }}</div>
-            <div v-if="bookmark.description" class="suggestion-desc">{{ bookmark.description }}</div>
+            <div v-if="bookmark.description" class="suggestion-desc">
+              {{ bookmark.description }}
+            </div>
             <div v-if="bookmark.tags" class="suggestion-tags">
               <el-tag
-                v-for="(tag, idx) in bookmark.tags.split(',').filter(t => t.trim())"
+                v-for="(tag, idx) in bookmark.tags
+                  .split(',')
+                  .filter((t) => t.trim())"
                 :key="idx"
                 size="small"
                 type="info"
@@ -184,15 +196,19 @@ const selectedEngineName = computed(() => {
 
 const filteredBookmarks = computed(() => {
   if (!searchQuery.value.trim()) return [];
-  
+
   const keyword = searchQuery.value.toLowerCase();
-  return props.bookmarks.filter((b) => {
-    const nameMatch = b.name.toLowerCase().includes(keyword);
-    const urlMatch = b.url.toLowerCase().includes(keyword);
-    const descMatch = b.description ? b.description.toLowerCase().includes(keyword) : false;
-    const tagsMatch = b.tags ? b.tags.toLowerCase().includes(keyword) : false;
-    return nameMatch || urlMatch || descMatch || tagsMatch;
-  }).slice(0, 5); // 最多显示5个建议
+  return props.bookmarks
+    .filter((b) => {
+      const nameMatch = b.name.toLowerCase().includes(keyword);
+      const urlMatch = b.url.toLowerCase().includes(keyword);
+      const descMatch = b.description
+        ? b.description.toLowerCase().includes(keyword)
+        : false;
+      const tagsMatch = b.tags ? b.tags.toLowerCase().includes(keyword) : false;
+      return nameMatch || urlMatch || descMatch || tagsMatch;
+    })
+    .slice(0, 5); // 最多显示5个建议
 });
 
 const selectEngine = (engineId: string) => {
@@ -207,12 +223,15 @@ const handleInput = () => {
 
 const handleSearch = () => {
   if (!searchQuery.value.trim()) return;
-  
+
   // 关闭建议框
   showSuggestions.value = false;
-  
+
   const engine = currentEngine.value;
-  window.open(`${engine.url}${encodeURIComponent(searchQuery.value)}`, "_blank");
+  window.open(
+    `${engine.url}${encodeURIComponent(searchQuery.value)}`,
+    "_blank",
+  );
   emit("search", searchQuery.value);
 };
 
@@ -276,7 +295,7 @@ onUnmounted(() => {
   justify-content: center;
   cursor: pointer;
   flex-shrink: 0;
-  
+
   &:hover {
     background: rgba(64, 158, 255, 0.2);
     transform: scale(1.05);
@@ -302,11 +321,11 @@ onUnmounted(() => {
   padding: 12px;
   border-radius: 8px;
   cursor: pointer;
-  
+
   &:hover {
     background: rgba(64, 158, 255, 0.1);
   }
-  
+
   &.active {
     background: rgba(64, 158, 255, 0.2);
   }
@@ -326,28 +345,28 @@ onUnmounted(() => {
 
 .search-input {
   flex: 1;
-  
+
   :deep(.el-input__wrapper) {
     background: transparent;
     border: none;
     box-shadow: none;
     padding: 4px 12px;
   }
-  
+
   .search-icon {
     font-size: 20px;
     color: #909399;
     cursor: pointer;
-    
+
     &:hover {
       color: #409eff;
     }
   }
-  
+
   .clear-icon {
     cursor: pointer;
     color: #909399;
-    
+
     &:hover {
       color: #409eff;
     }
@@ -392,7 +411,7 @@ onUnmounted(() => {
   border-radius: 12px;
   cursor: pointer;
   transition: all 0.2s;
-  
+
   &:hover {
     background: rgba(64, 158, 255, 0.1);
   }
@@ -457,18 +476,18 @@ onUnmounted(() => {
     background: white;
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
   }
-  
+
   .suggestions-dropdown {
     background: white;
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
   }
-  
+
   .suggestion-item {
     &:hover {
       background: rgba(64, 158, 255, 0.08);
     }
   }
-  
+
   // 确保标签在亮色主题下有合适的背景
   :deep(.el-tag) {
     background-color: rgba(144, 147, 153, 0.1) !important;

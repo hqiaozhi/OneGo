@@ -11,7 +11,7 @@
           <h1 class="title">OneGo</h1>
           <span class="subtitle">书签导航</span>
         </div>
-        
+
         <div class="header-right">
           <div class="header-actions">
             <BackgroundSettings :isLightTheme="!isDark" />
@@ -22,7 +22,7 @@
           </div>
         </div>
       </header>
-      
+
       <div class="content-layout">
         <!-- 固定悬浮的分类菜单 -->
         <aside class="sidebar-float">
@@ -34,30 +34,35 @@
             @select="handleCategorySelect"
           />
         </aside>
-        
+
         <div class="content-wrapper">
           <!-- 每日一句区域 -->
           <section class="daily-quote-section">
-            <div class="daily-quote-container" :class="{ 'theme-light': !isDark }">
+            <div
+              class="daily-quote-container"
+              :class="{ 'theme-light': !isDark }"
+            >
               <div v-if="loadingQuote" class="quote-loading">
                 <el-icon class="is-loading" :size="20"><Loading /></el-icon>
               </div>
               <div v-else-if="dailyQuote" class="quote-content">
                 <div class="quote-text">{{ dailyQuote.quote }}</div>
-                <div v-if="dailyQuote.author" class="quote-author">—— {{ dailyQuote.author }}</div>
+                <div v-if="dailyQuote.author" class="quote-author">
+                  —— {{ dailyQuote.author }}
+                </div>
               </div>
             </div>
           </section>
-          
+
           <!-- 搜索区域 - 固定 -->
           <section class="search-section">
-            <SearchBox 
-              :bookmarks="bookmarks" 
+            <SearchBox
+              :bookmarks="bookmarks"
               :isLightTheme="!isDark"
-              @search="handleWebSearch" 
+              @search="handleWebSearch"
             />
           </section>
-          
+
           <!-- 主内容区 - 可滑动 -->
           <main class="main-content" ref="mainContentRef">
             <!-- 书签网格 -->
@@ -72,7 +77,7 @@
         </div>
       </div>
     </div>
-    
+
     <!-- 滚动按钮 -->
     <Transition name="fade-up">
       <div class="scroll-buttons" v-show="showScrollButtons">
@@ -119,7 +124,7 @@ const isLoggedIn = computed(() => !!userStore.token);
 const isDark = computed(() => indexSettings.settings.theme === "dark");
 
 // 从 localStorage 读取上次选中的分类
-const STORAGE_KEY = 'onego_selected_category';
+const STORAGE_KEY = "onego_selected_category";
 const getSavedCategoryId = (): number | null => {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
@@ -165,17 +170,17 @@ const containerStyle = computed(() => {
 
 const filteredBookmarks = computed(() => {
   let result = bookmarks.value;
-  
+
   // 按分类过滤
   if (selectedCategoryId.value !== null) {
     result = result.filter((b) => b.categoryId === selectedCategoryId.value);
   } else {
     // 选中"最近"时，按点击量倒序排序显示12条
-    result = [...result].sort((a, b) => 
-      b.visitCount - a.visitCount
-    ).slice(0, 12);
+    result = [...result]
+      .sort((a, b) => b.visitCount - a.visitCount)
+      .slice(0, 12);
   }
-  
+
   return result;
 });
 
@@ -204,7 +209,9 @@ const loadCategories = async () => {
     categories.value = res.list;
     // 验证一下保存的分类是否还存在
     if (selectedCategoryId.value !== null) {
-      const categoryExists = categories.value.some(c => c.id === selectedCategoryId.value);
+      const categoryExists = categories.value.some(
+        (c) => c.id === selectedCategoryId.value,
+      );
       if (!categoryExists) {
         selectedCategoryId.value = null;
         localStorage.removeItem(STORAGE_KEY);
@@ -255,7 +262,7 @@ const scrollToTop = () => {
   if (mainContentRef.value) {
     mainContentRef.value.scrollTo({
       top: 0,
-      behavior: "smooth"
+      behavior: "smooth",
     });
   }
 };
@@ -264,7 +271,7 @@ const scrollToBottom = () => {
   if (mainContentRef.value) {
     mainContentRef.value.scrollTo({
       top: mainContentRef.value.scrollHeight,
-      behavior: "smooth"
+      behavior: "smooth",
     });
   }
 };
@@ -312,7 +319,7 @@ onUnmounted(() => {
 .theme-light {
   // 亮色主题
   color-scheme: light;
-  
+
   .header-left {
     .title {
       color: #303133;
@@ -322,23 +329,23 @@ onUnmounted(() => {
       color: rgba(0, 0, 0, 0.6);
     }
   }
-  
+
   .admin-btn {
     background: rgba(0, 0, 0, 0.08);
     color: #606266;
     border: 1px solid rgba(0, 0, 0, 0.1);
-    
+
     &:hover {
       background: rgba(0, 0, 0, 0.12);
       color: #303133;
     }
   }
-  
+
   .scroll-btn {
     background: rgba(0, 0, 0, 0.08);
     border: 1px solid rgba(0, 0, 0, 0.1);
     color: #606266;
-    
+
     &:hover {
       background: rgba(0, 0, 0, 0.12);
       color: #303133;
@@ -402,7 +409,7 @@ onUnmounted(() => {
   width: 40px;
   height: 40px;
   font-size: 20px;
-  
+
   &:hover {
     background: rgba(255, 255, 255, 0.25);
     color: white;
@@ -447,8 +454,6 @@ onUnmounted(() => {
   padding: 16px 24px;
   text-align: center;
 }
-
-
 
 .quote-loading {
   display: flex;
@@ -499,24 +504,24 @@ onUnmounted(() => {
   overflow-x: hidden;
   min-height: 0;
   padding-bottom: 20px;
-  
+
   &::-webkit-scrollbar {
     width: 8px;
   }
-  
+
   &::-webkit-scrollbar-track {
     background: transparent;
   }
-  
+
   &::-webkit-scrollbar-thumb {
     background: transparent;
     border-radius: 4px;
   }
-  
+
   &:hover::-webkit-scrollbar-thumb {
     background: rgba(255, 255, 255, 0.2);
   }
-  
+
   &:hover::-webkit-scrollbar-track {
     background: rgba(255, 255, 255, 0.05);
   }
@@ -538,7 +543,9 @@ onUnmounted(() => {
 
 .fade-up-enter-active,
 .fade-up-leave-active {
-  transition: opacity 0.3s ease, transform 0.3s ease;
+  transition:
+    opacity 0.3s ease,
+    transform 0.3s ease;
 }
 
 .fade-up-enter-from,
@@ -559,11 +566,11 @@ onUnmounted(() => {
   justify-content: center;
   cursor: pointer;
   transition: background 0.2s;
-  
+
   &:hover {
     background: rgba(255, 255, 255, 0.25);
   }
-  
+
   .el-icon {
     font-size: 20px;
     display: flex;
@@ -578,11 +585,11 @@ onUnmounted(() => {
     &::-webkit-scrollbar-thumb {
       background: transparent;
     }
-    
+
     &:hover::-webkit-scrollbar-thumb {
       background: rgba(0, 0, 0, 0.15);
     }
-    
+
     &:hover::-webkit-scrollbar-track {
       background: rgba(0, 0, 0, 0.05);
     }

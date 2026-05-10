@@ -7,15 +7,31 @@
         <el-button @click="handleImport">导入书签</el-button>
         <el-button @click="handleExport">导出书签</el-button>
         <el-button @click="handleScanAllFavicons">扫描全部图标</el-button>
-        <el-button type="danger" :disabled="selectedIds.length === 0" @click="handleBatchDelete">批量删除</el-button>
+        <el-button
+          type="danger"
+          :disabled="selectedIds.length === 0"
+          @click="handleBatchDelete"
+          >批量删除</el-button
+        >
         <el-button type="danger" @click="handleDeleteAll">全部删除</el-button>
       </div>
     </div>
 
     <div class="filter-bar">
-      <el-select v-model="filterCategory" placeholder="选择分类" clearable @change="handleCategoryChange" style="width: 150px;">
+      <el-select
+        v-model="filterCategory"
+        placeholder="选择分类"
+        clearable
+        @change="handleCategoryChange"
+        style="width: 150px"
+      >
         <el-option label="全部" :value="''" />
-        <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
+        <el-option
+          v-for="cat in categories"
+          :key="cat.id"
+          :label="cat.name"
+          :value="cat.id"
+        />
       </el-select>
       <el-input
         v-model="keyword"
@@ -30,7 +46,13 @@
       <el-button @click="loadBookmarks">刷新</el-button>
     </div>
 
-    <el-table v-loading="loading" :data="bookmarks" @selection-change="handleSelectionChange" style="width: 100%" class="bookmark-table">
+    <el-table
+      v-loading="loading"
+      :data="bookmarks"
+      @selection-change="handleSelectionChange"
+      style="width: 100%"
+      class="bookmark-table"
+    >
       <el-table-column type="selection" width="55" />
       <el-table-column prop="name" label="名称" min-width="150">
         <template #default="{ row }">
@@ -39,23 +61,31 @@
       </el-table-column>
       <el-table-column prop="categoryName" label="分类" width="120">
         <template #default="{ row }">
-          <el-tag v-if="row.categoryName" size="small" type="info">{{ row.categoryName }}</el-tag>
+          <el-tag v-if="row.categoryName" size="small" type="info">{{
+            row.categoryName
+          }}</el-tag>
           <span v-else style="color: #999">-</span>
         </template>
       </el-table-column>
       <el-table-column prop="url" label="链接" min-width="250">
         <template #default="{ row }">
-          <a :href="row.url" target="_blank" @click="handleVisit(row)" class="cell-text link-text">{{ row.url }}</a>
+          <a
+            :href="row.url"
+            target="_blank"
+            @click="handleVisit(row)"
+            class="cell-text link-text"
+            >{{ row.url }}</a
+          >
         </template>
       </el-table-column>
       <el-table-column prop="description" label="描述" min-width="180">
         <template #default="{ row }">
-          <div class="cell-text">{{ row.description || '-' }}</div>
+          <div class="cell-text">{{ row.description || "-" }}</div>
         </template>
       </el-table-column>
       <el-table-column prop="tags" label="标签" min-width="150">
         <template #default="{ row }">
-          <div class="cell-text">{{ row.tags || '-' }}</div>
+          <div class="cell-text">{{ row.tags || "-" }}</div>
         </template>
       </el-table-column>
       <el-table-column prop="visitCount" label="访问次数" width="100" />
@@ -72,7 +102,9 @@
         <template #default="{ row }">
           <el-button size="small" @click="handleView(row)">查看</el-button>
           <el-button size="small" @click="handleEdit(row)">编辑</el-button>
-          <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+          <el-button size="small" type="danger" @click="handleDelete(row)"
+            >删除</el-button
+          >
         </template>
       </el-table-column>
     </el-table>
@@ -89,11 +121,20 @@
       />
     </div>
 
-    <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑书签' : '新建书签'" width="500px">
+    <el-dialog
+      v-model="dialogVisible"
+      :title="isEdit ? '编辑书签' : '新建书签'"
+      width="500px"
+    >
       <el-form :model="form" label-width="80px">
         <el-form-item label="分类">
           <el-select v-model="form.categoryId" placeholder="选择分类">
-            <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
+            <el-option
+              v-for="cat in categories"
+              :key="cat.id"
+              :label="cat.name"
+              :value="cat.id"
+            />
           </el-select>
         </el-form-item>
         <el-form-item label="名称">
@@ -101,10 +142,16 @@
         </el-form-item>
         <el-form-item label="链接">
           <el-input v-model="form.url" placeholder="请输入链接" />
-          <el-button @click="handleFetchFavicon" style="margin-top: 10px">获取Favicon</el-button>
+          <el-button @click="handleFetchFavicon" style="margin-top: 10px"
+            >获取Favicon</el-button
+          >
         </el-form-item>
         <el-form-item label="描述">
-          <el-input v-model="form.description" type="textarea" placeholder="请输入描述" />
+          <el-input
+            v-model="form.description"
+            type="textarea"
+            placeholder="请输入描述"
+          />
         </el-form-item>
         <el-form-item label="图标">
           <el-input v-model="form.icon" placeholder="请输入图标URL" />
@@ -125,13 +172,22 @@
     <el-dialog v-model="importDialogVisible" title="导入书签" width="650px">
       <el-form label-width="80px">
         <el-form-item label="目标分类">
-          <el-select v-model="importCategoryId" placeholder="选择分类（可选）" style="width: 100%;">
+          <el-select
+            v-model="importCategoryId"
+            placeholder="选择分类（可选）"
+            style="width: 100%"
+          >
             <el-option label="自动分类" :value="0" />
-            <el-option v-for="cat in categories" :key="cat.id" :label="cat.name" :value="cat.id" />
+            <el-option
+              v-for="cat in categories"
+              :key="cat.id"
+              :label="cat.name"
+              :value="cat.id"
+            />
           </el-select>
           <div class="form-tip">
-            <el-icon style="margin-right: 4px;"><InfoFilled /></el-icon>
-            <span style="font-size: 12px; color: #909399;">
+            <el-icon style="margin-right: 4px"><InfoFilled /></el-icon>
+            <span style="font-size: 12px; color: #909399">
               选择"自动分类"时：将根据书签文件中的分类信息自动创建和分配分类；没有分类的书签将自动归类到"未分类"
             </span>
           </div>
@@ -150,7 +206,12 @@
           </el-select>
         </el-form-item>
         <el-form-item label="内容" v-if="importMode === 'paste'">
-          <el-input v-model="importData" type="textarea" :rows="10" placeholder="粘贴书签内容" />
+          <el-input
+            v-model="importData"
+            type="textarea"
+            :rows="10"
+            placeholder="粘贴书签内容"
+          />
         </el-form-item>
         <el-form-item label="文件" v-if="importMode === 'file'">
           <el-upload
@@ -169,7 +230,11 @@
             </template>
           </el-upload>
           <div v-if="selectedFileName" class="selected-file">
-            <el-tag closable @close="clearSelectedFile" style="margin-top: 10px;">
+            <el-tag
+              closable
+              @close="clearSelectedFile"
+              style="margin-top: 10px"
+            >
               {{ selectedFileName }}
             </el-tag>
           </div>
@@ -177,7 +242,12 @@
       </el-form>
       <template #footer>
         <el-button @click="importDialogVisible = false">取消</el-button>
-        <el-button type="primary" @click="handleImportSubmit" :disabled="!canImport">导入</el-button>
+        <el-button
+          type="primary"
+          @click="handleImportSubmit"
+          :disabled="!canImport"
+          >导入</el-button
+        >
       </template>
     </el-dialog>
 
@@ -187,34 +257,38 @@
           {{ viewBookmark.name }}
         </el-descriptions-item>
         <el-descriptions-item label="分类">
-          <el-tag v-if="viewBookmark.categoryName" size="small" type="info">{{ viewBookmark.categoryName }}</el-tag>
+          <el-tag v-if="viewBookmark.categoryName" size="small" type="info">{{
+            viewBookmark.categoryName
+          }}</el-tag>
           <span v-else style="color: #999">-</span>
         </el-descriptions-item>
         <el-descriptions-item label="链接">
-          <el-link :href="viewBookmark.url" target="_blank" type="primary">{{ viewBookmark.url }}</el-link>
+          <el-link :href="viewBookmark.url" target="_blank" type="primary">{{
+            viewBookmark.url
+          }}</el-link>
         </el-descriptions-item>
         <el-descriptions-item label="描述">
-          {{ viewBookmark.description || '-' }}
+          {{ viewBookmark.description || "-" }}
         </el-descriptions-item>
         <el-descriptions-item label="图标" v-if="viewBookmark.icon">
           <img :src="viewBookmark.icon" alt="图标" class="detail-icon" />
         </el-descriptions-item>
         <el-descriptions-item label="标签">
-          {{ viewBookmark.tags || '-' }}
+          {{ viewBookmark.tags || "-" }}
         </el-descriptions-item>
         <el-descriptions-item label="访问次数">
           {{ viewBookmark.visitCount }}
         </el-descriptions-item>
         <el-descriptions-item label="是否公开">
           <el-tag :type="viewBookmark.isPublic ? 'success' : 'info'">
-            {{ viewBookmark.isPublic ? '是' : '否' }}
+            {{ viewBookmark.isPublic ? "是" : "否" }}
           </el-tag>
         </el-descriptions-item>
         <el-descriptions-item label="创建时间">
-          {{ viewBookmark.createdAt || '-' }}
+          {{ viewBookmark.createdAt || "-" }}
         </el-descriptions-item>
         <el-descriptions-item label="更新时间">
-          {{ viewBookmark.updatedAt || '-' }}
+          {{ viewBookmark.updatedAt || "-" }}
         </el-descriptions-item>
       </el-descriptions>
       <template #footer>
@@ -245,18 +319,26 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="scanModeDialogVisible" title="选择扫描模式" width="500px">
-      <div style="padding: 20px 0;">
-        <p style="margin-bottom: 20px;">请选择扫描模式：</p>
-        <div style="margin-bottom: 16px;">
+    <el-dialog
+      v-model="scanModeDialogVisible"
+      title="选择扫描模式"
+      width="500px"
+    >
+      <div style="padding: 20px 0">
+        <p style="margin-bottom: 20px">请选择扫描模式：</p>
+        <div style="margin-bottom: 16px">
           <el-radio-group v-model="scanMode">
             <el-radio value="incremental">
-              <div style="font-weight: 600;">增量扫描</div>
-              <div style="font-size: 12px; color: #909399; margin-top: 4px;">只扫描没有图标的书签</div>
+              <div style="font-weight: 600">增量扫描</div>
+              <div style="font-size: 12px; color: #909399; margin-top: 4px">
+                只扫描没有图标的书签
+              </div>
             </el-radio>
             <el-radio value="full">
-              <div style="font-weight: 600;">全量扫描</div>
-              <div style="font-size: 12px; color: #909399; margin-top: 4px;">重新扫描所有书签的图标</div>
+              <div style="font-weight: 600">全量扫描</div>
+              <div style="font-size: 12px; color: #909399; margin-top: 4px">
+                重新扫描所有书签的图标
+              </div>
             </el-radio>
           </el-radio-group>
         </div>
@@ -267,30 +349,57 @@
       </template>
     </el-dialog>
 
-    <el-dialog 
-      v-model="scanProgressDialogVisible" 
-      title="扫描书签图标" 
+    <el-dialog
+      v-model="scanProgressDialogVisible"
+      title="扫描书签图标"
       width="500px"
       :close-on-click-modal="false"
       :close-on-press-escape="false"
     >
       <div v-if="scanProgress">
         <div class="scan-status">
-          <el-tag :type="scanProgress.status === 'completed' ? 'success' : scanProgress.status === 'failed' ? 'danger' : scanProgress.status === 'cancelled' ? 'info' : 'primary'">
-            {{ 
-              scanProgress.status === 'pending' ? '等待中' : 
-              scanProgress.status === 'running' ? '扫描中' : 
-              scanProgress.status === 'completed' ? '已完成' : 
-              scanProgress.status === 'cancelled' ? '已取消' : '失败' 
+          <el-tag
+            :type="
+              scanProgress.status === 'completed'
+                ? 'success'
+                : scanProgress.status === 'failed'
+                  ? 'danger'
+                  : scanProgress.status === 'cancelled'
+                    ? 'info'
+                    : 'primary'
+            "
+          >
+            {{
+              scanProgress.status === "pending"
+                ? "等待中"
+                : scanProgress.status === "running"
+                  ? "扫描中"
+                  : scanProgress.status === "completed"
+                    ? "已完成"
+                    : scanProgress.status === "cancelled"
+                      ? "已取消"
+                      : "失败"
             }}
           </el-tag>
         </div>
-        
-        <el-progress 
-          :percentage="scanProgress.totalCount > 0 ? Math.round((scanProgress.currentIndex / scanProgress.totalCount) * 100) : 0" 
-          :status="scanProgress.status === 'completed' ? 'success' : scanProgress.status === 'failed' ? 'exception' : undefined"
+
+        <el-progress
+          :percentage="
+            scanProgress.totalCount > 0
+              ? Math.round(
+                  (scanProgress.currentIndex / scanProgress.totalCount) * 100,
+                )
+              : 0
+          "
+          :status="
+            scanProgress.status === 'completed'
+              ? 'success'
+              : scanProgress.status === 'failed'
+                ? 'exception'
+                : undefined
+          "
         />
-        
+
         <div class="scan-details">
           <div class="scan-detail-item">
             <span>总数：</span>
@@ -305,27 +414,36 @@
             <span style="color: #f56c6c">{{ scanProgress.failedCount }}</span>
           </div>
         </div>
-        
+
         <div v-if="scanProgress.currentUrl" class="scan-current-url">
           <span>当前：</span>
           <span>{{ scanProgress.currentUrl }}</span>
         </div>
-        
+
         <div v-if="scanProgress.error" class="scan-error">
           <el-alert type="error" :title="scanProgress.error" show-icon />
         </div>
       </div>
-      
+
       <template #footer>
-        <el-button 
-          v-if="scanProgress && (scanProgress.status === 'pending' || scanProgress.status === 'running')" 
-          type="danger" 
+        <el-button
+          v-if="
+            scanProgress &&
+            (scanProgress.status === 'pending' ||
+              scanProgress.status === 'running')
+          "
+          type="danger"
           @click="handleCancelScan"
         >
           取消扫描
         </el-button>
-        <el-button 
-          v-if="scanProgress && (scanProgress.status === 'completed' || scanProgress.status === 'cancelled' || scanProgress.status === 'failed')" 
+        <el-button
+          v-if="
+            scanProgress &&
+            (scanProgress.status === 'completed' ||
+              scanProgress.status === 'cancelled' ||
+              scanProgress.status === 'failed')
+          "
           @click="scanProgressDialogVisible = false"
         >
           关闭
@@ -416,7 +534,7 @@ const viewBookmark = ref<Bookmark>({
   isPublic: false,
   sort: 0,
   createdAt: "",
-  updatedAt: ""
+  updatedAt: "",
 });
 
 const exportDialogVisible = ref(false);
@@ -424,7 +542,7 @@ const exportScope = ref<"selected" | "all">("all");
 const exportFormat = ref<"html" | "json" | "yaml">("json");
 
 const scanModeDialogVisible = ref(false);
-const scanMode = ref<'incremental' | 'full'>('incremental');
+const scanMode = ref<"incremental" | "full">("incremental");
 
 const scanProgressDialogVisible = ref(false);
 const scanProgress = ref<GetScanProgressResult | null>(null);
@@ -435,7 +553,9 @@ const loadBookmarks = async () => {
   try {
     const res = await getBookmarksAPI({
       keyword: keyword.value,
-      categoryId: filterCategory.value ? Number(filterCategory.value) : undefined,
+      categoryId: filterCategory.value
+        ? Number(filterCategory.value)
+        : undefined,
       page: page.value,
       pageSize: pageSize.value,
     });
@@ -471,7 +591,7 @@ const handleInput = () => {
 
 // 处理回车搜索
 const handleKeyUp = (e: KeyboardEvent) => {
-  if (e.key === 'Enter') {
+  if (e.key === "Enter") {
     doSearch();
   }
 };
@@ -495,7 +615,10 @@ const handleCreate = () => {
   isEdit.value = false;
   form.value = {
     id: 0,
-    categoryId: categories.value.length > 0 && categories.value[0] ? categories.value[0].id : 0,
+    categoryId:
+      categories.value.length > 0 && categories.value[0]
+        ? categories.value[0].id
+        : 0,
     name: "",
     url: "",
     description: "",
@@ -565,11 +688,15 @@ const handleDelete = async (row: Bookmark) => {
 
 const handleBatchDelete = async () => {
   try {
-    await ElMessageBox.confirm(`确定要删除选中的 ${selectedIds.value.length} 个书签吗？`, "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      `确定要删除选中的 ${selectedIds.value.length} 个书签吗？`,
+      "提示",
+      {
+        confirmButtonText: "确定",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
     const res = await batchDeleteBookmarksAPI({ ids: selectedIds.value });
     ElMessage.success(`批量删除成功，删除了 ${res.deletedCount} 个书签`);
     loadBookmarks();
@@ -582,11 +709,15 @@ const handleBatchDelete = async () => {
 
 const handleDeleteAll = async () => {
   try {
-    await ElMessageBox.confirm("确定要删除所有书签吗？此操作不可恢复！", "警告", {
-      confirmButtonText: "确定删除",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
+    await ElMessageBox.confirm(
+      "确定要删除所有书签吗？此操作不可恢复！",
+      "警告",
+      {
+        confirmButtonText: "确定删除",
+        cancelButtonText: "取消",
+        type: "warning",
+      },
+    );
     const res = await deleteAllBookmarksAPI();
     ElMessage.success(`成功删除 ${res.deletedCount} 个书签`);
     loadBookmarks();
@@ -643,20 +774,26 @@ const startScanPolling = async () => {
       const res = await getScanProgressAPI();
       scanProgress.value = res;
 
-      if (res.status === 'completed' || res.status === 'cancelled' || res.status === 'failed') {
+      if (
+        res.status === "completed" ||
+        res.status === "cancelled" ||
+        res.status === "failed"
+      ) {
         stopScanPolling();
-        if (res.status === 'completed') {
-          ElMessage.success(`扫描完成：总共 ${res.totalCount} 个，成功 ${res.scannedCount} 个，失败 ${res.failedCount} 个`);
-        } else if (res.status === 'cancelled') {
-          ElMessage.warning('扫描已取消');
-        } else if (res.status === 'failed') {
+        if (res.status === "completed") {
+          ElMessage.success(
+            `扫描完成：总共 ${res.totalCount} 个，成功 ${res.scannedCount} 个，失败 ${res.failedCount} 个`,
+          );
+        } else if (res.status === "cancelled") {
+          ElMessage.warning("扫描已取消");
+        } else if (res.status === "failed") {
           ElMessage.error(`扫描失败：${res.error}`);
         }
         loadBookmarks();
       }
     } catch (err) {
       stopScanPolling();
-      console.error('轮询失败:', err);
+      console.error("轮询失败:", err);
     }
   };
 
@@ -682,7 +819,11 @@ const handleScanAllFavicons = async () => {
     }
 
     // 如果有进行中的任务，直接打开进度界面
-    if (existingProgress && (existingProgress.status === 'pending' || existingProgress.status === 'running')) {
+    if (
+      existingProgress &&
+      (existingProgress.status === "pending" ||
+        existingProgress.status === "running")
+    ) {
       scanProgress.value = existingProgress;
       scanProgressDialogVisible.value = true;
       startScanPolling();
@@ -690,7 +831,7 @@ const handleScanAllFavicons = async () => {
     }
 
     // 没有进行中的任务，显示模式选择对话框
-    scanMode.value = 'incremental';
+    scanMode.value = "incremental";
     scanModeDialogVisible.value = true;
   } catch (error: unknown) {
     ElMessage.error("扫描失败");
@@ -703,11 +844,11 @@ const confirmScan = async () => {
     const res = await scanAllFaviconsAPI(scanMode.value);
     scanProgress.value = {
       ...res,
-      status: res.isNewTask ? 'pending' : 'running',
+      status: res.isNewTask ? "pending" : "running",
       scannedCount: 0,
       failedCount: 0,
       currentIndex: 0,
-      currentUrl: '',
+      currentUrl: "",
     };
     scanProgressDialogVisible.value = true;
     startScanPolling();
@@ -720,7 +861,7 @@ const handleCancelScan = async () => {
   try {
     await cancelScanAPI();
   } catch (err) {
-    console.error('取消扫描失败:', err);
+    console.error("取消扫描失败:", err);
   }
 };
 
@@ -738,7 +879,11 @@ const handleImport = () => {
   importDialogVisible.value = true;
 };
 
-const handleFileChange = (uploadFile: { raw?: File; name?: string; size?: number }) => {
+const handleFileChange = (uploadFile: {
+  raw?: File;
+  name?: string;
+  size?: number;
+}) => {
   const file = uploadFile.raw;
   if (!file) return;
 
@@ -799,22 +944,22 @@ const handleImportSubmit = async () => {
       data: dataToImport,
       categoryId: importCategoryId.value,
     });
-    
+
     let message = `导入完成：成功 ${res.importedCount} 个`;
     if (res.skippedCount > 0) {
       message += `，跳过 ${res.skippedCount} 个`;
     }
-    
+
     if (res.errors && res.errors.length > 0) {
       ElMessageBox.alert(
-        `${message}\n\n错误详情：\n${res.errors.join('\n')}`,
-        '导入结果',
-        { confirmButtonText: '确定' }
+        `${message}\n\n错误详情：\n${res.errors.join("\n")}`,
+        "导入结果",
+        { confirmButtonText: "确定" },
       );
     } else {
       ElMessage.success(message);
     }
-    
+
     importDialogVisible.value = false;
     loadBookmarks();
   } catch (error) {
@@ -842,7 +987,7 @@ const handleExportSubmit = async () => {
       format: exportFormat.value,
       ids: exportScope.value === "selected" ? selectedIds.value : undefined,
     });
-    
+
     // 正确处理响应数据，防止[object Object]问题
     const blob = new Blob([res.data], { type: getBlobType(res.format) });
     const url = URL.createObjectURL(blob);
@@ -851,7 +996,7 @@ const handleExportSubmit = async () => {
     a.download = res.filename;
     a.click();
     URL.revokeObjectURL(url);
-    
+
     ElMessage.success("导出成功");
     exportDialogVisible.value = false;
   } catch {

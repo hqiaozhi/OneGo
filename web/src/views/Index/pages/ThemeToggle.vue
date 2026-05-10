@@ -41,7 +41,7 @@ const toggleTheme = () => {
   width: 40px;
   height: 40px;
   font-size: 20px;
-  
+
   &:hover {
     background: rgba(255, 255, 255, 0.25);
     color: white;
@@ -53,7 +53,7 @@ const toggleTheme = () => {
   .theme-btn {
     background: rgba(0, 0, 0, 0.08);
     color: #606266;
-    
+
     &:hover {
       background: rgba(0, 0, 0, 0.12);
       color: #303133;

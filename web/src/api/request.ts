@@ -121,7 +121,8 @@ service.interceptors.response.use(
     }
 
     const { code, message } = response.data;
-    const isPublicBookmarkAPI = response.config.url?.includes("/bookmarks/public");
+    const isPublicBookmarkAPI =
+      response.config.url?.includes("/bookmarks/public");
     if (code === 401 && !isPublicBookmarkAPI) {
       if (
         !response.config.url?.includes("/auth/login") &&
@@ -147,7 +148,8 @@ service.interceptors.response.use(
   (error: AxiosError) => {
     if (error.response) {
       const { status, statusText } = error.response;
-      const isPublicBookmarkAPI = error.config?.url?.includes("/bookmarks/public");
+      const isPublicBookmarkAPI =
+        error.config?.url?.includes("/bookmarks/public");
       if (status === 401 && !isPublicBookmarkAPI) {
         if (
           !error.config?.url?.includes("/auth/login") &&

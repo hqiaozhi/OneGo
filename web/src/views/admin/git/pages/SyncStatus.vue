@@ -5,7 +5,9 @@
       <p>状态信息: {{ gitStatus.status }}</p>
       <p>最后同步: {{ gitStatus.lastSync || "从未同步" }}</p>
     </div>
-    <el-button type="primary" @click="handleSync" :loading="syncing">手动同步</el-button>
+    <el-button type="primary" @click="handleSync" :loading="syncing"
+      >手动同步</el-button
+    >
     <el-button @click="loadGitStatus">刷新状态</el-button>
   </el-card>
 </template>
