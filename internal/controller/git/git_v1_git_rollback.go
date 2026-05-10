@@ -17,10 +17,7 @@ func (c *ControllerV1) GitRollback(ctx context.Context, req *v1.GitRollbackReq) 
 
 	result, err := c.gitLogic.GitRollback(ctx, int(userId), req.Hash)
 	if err != nil {
-		return &v1.GitRollbackRes{
-			Success: false,
-			Message: err.Error(),
-		}, nil
+		return nil, err
 	}
 
 	return &v1.GitRollbackRes{

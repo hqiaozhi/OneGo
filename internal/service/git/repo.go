@@ -584,7 +584,7 @@ func (git *Git) Reset(ctx context.Context, userId int) error {
 	return nil
 }
 
-func (git *Git) Checkout(ctx context.Context, userId int, branch string) error {
+func (git *Git) Checkout(ctx context.Context, userId int, ref string) error {
 	if !git.IsRepoInitialized(ctx, userId) {
 		return fmt.Errorf("repo not initialized")
 	}
@@ -595,23 +595,26 @@ func (git *Git) Checkout(ctx context.Context, userId int, branch string) error {
 		return fmt.Errorf("get worktree failed: %w", err)
 	}
 
-	err = worktree.Checkout(&ggit.CheckoutOptions{
-		Branch: plumbing.NewBranchReferenceName(branch),
-	})
-	if err != nil {
-		return fmt.Errorf("checkout branch failed: %w", err)
+	// 尝试判断是否是 commit hash (通常是 40 个十六进制字符)
+	var checkoutOpts *ggit.CheckoutOptions
+	if len(ref) == 40 || len(ref) == 7 || len(ref) == 8 {
+		// 可能是 commit hash
+		checkoutOpts = &ggit.CheckoutOptions{
+			Hash: plumbing.NewHash(ref),
+		}
+	} else {
+		// 当作分支处理
+		checkoutOpts = &ggit.CheckoutOptions{
+			Branch: plumbing.NewBranchReferenceName(ref),
+		}
 	}
 
-	config, err := git.GetConfig(ctx, userId)
+	err = worktree.Checkout(checkoutOpts)
 	if err != nil {
-		return err
-	}
-	config.Branch = branch
-	if err := git.SaveConfig(ctx, userId, config); err != nil {
-		g.Log().Warningf(ctx, "save config after checkout failed: %v", err)
+		return fmt.Errorf("checkout failed: %w", err)
 	}
 
-	g.Log().Infof(ctx, "checkout to branch %s success for user %d", branch, userId)
+	g.Log().Infof(ctx, "checkout to ref %s success for user %d", ref, userId)
 	return nil
 }
 
