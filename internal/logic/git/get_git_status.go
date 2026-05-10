@@ -25,11 +25,18 @@ func (g *Git) GetGitStatus(ctx context.Context, userId int) (*GitStatusInfo, err
 	}
 
 	synced := status == ""
-	
-	// 如果状态为空且已同步，提供更友好的状态信息
+
+	// 显示最后提交信息
 	displayStatus := status
-	if synced && status == "" {
-		displayStatus = "工作区干净，无待提交的变更"
+	if synced {
+		// 尝试获取最后一个提交信息
+		commits, _ := g.SVC.Git.GetLog(ctx, userId, 1)
+		if len(commits) > 0 {
+			lastCommit := commits[0]
+			displayStatus = lastCommit.Message
+		} else {
+			displayStatus = "暂无提交记录"
+		}
 	}
 
 	return &GitStatusInfo{
