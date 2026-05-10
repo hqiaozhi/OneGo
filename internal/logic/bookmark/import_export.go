@@ -14,11 +14,7 @@ import (
 // HTML 导入导出
 // =============================================================================
 
-// HTML bookmark format constants
-const (
-	htmlBookmarkStart = `<DT><A HREF="`
-	htmlAttrSeparator = `"`
-)
+
 
 // ImportFromHTML 解析 Netscape 书签格式 HTML（包括 Google Chrome 格式）
 func (b *Bookmark) ImportFromHTML(data string) ([]*BookmarkInfo, error) {
@@ -177,10 +173,10 @@ func (b *Bookmark) ExportToHTML(bookmarks []*entityBookmark) (string, error) {
 		description := html.EscapeString(bm.Description)
 
 		// 生成书签条目，包含分类信息作为注释
-		builder.WriteString(fmt.Sprintf(`<!-- Category: %s -->`, html.EscapeString(bm.CategoryName)))
-		builder.WriteString(fmt.Sprintf(`<DT><A HREF="%s">%s</A>`, url, name))
+		_, _ = fmt.Fprintf(&builder, `<!-- Category: %s -->`, html.EscapeString(bm.CategoryName))
+		_, _ = fmt.Fprintf(&builder, `<DT><A HREF="%s">%s</A>`, url, name)
 		if description != "" {
-			builder.WriteString(fmt.Sprintf(`<DD>%s`, description))
+			_, _ = fmt.Fprintf(&builder, `<DD>%s`, description)
 		}
 		builder.WriteString("\n")
 	}
