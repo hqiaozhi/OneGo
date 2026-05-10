@@ -33,14 +33,13 @@
           </div>
           
           <div v-if="bookmark.tags" class="bookmark-tags">
-            <el-tag
+            <span
               v-for="(tag, idx) in getTags(bookmark.tags)"
               :key="idx"
-              size="small"
-              type="info"
+              class="bookmark-tag"
             >
               {{ tag }}
-            </el-tag>
+            </span>
           </div>
           
           <div v-if="bookmark.description" class="bookmark-desc">
@@ -64,7 +63,7 @@ defineProps<{
 }>();
 
 const getTags = (tagsStr: string) => {
-  return tagsStr.split(",").filter((t) => t.trim()).slice(0, 3);
+  return tagsStr.split(",").filter((t) => t.trim()).slice(0, 4);
 };
 
 const visitBookmark = (bookmark: Bookmark) => {
@@ -178,7 +177,7 @@ const handleIconError = (e: Event) => {
 .bookmark-desc {
   color: rgba(255, 255, 255, 0.6);
   font-size: 13px;
-  margin-bottom: 10px;
+  margin-top: 12px;
   line-height: 1.5;
   display: -webkit-box;
   display: box;
@@ -193,6 +192,18 @@ const handleIconError = (e: Event) => {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
+}
+
+.bookmark-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 10px;
+  background: rgba(255, 255, 255, 0.15);
+  border-radius: 4px;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 12px;
+  line-height: 1.2;
 }
 
 // 亮色主题样式
@@ -229,17 +240,9 @@ const handleIconError = (e: Event) => {
     color: #606266;
   }
   
-  // 确保标签在亮色主题下有合适的背景
-  :deep(.el-tag) {
-    background-color: rgba(0, 0, 0, 0.05) !important;
-    color: #606266 !important;
-    border-color: rgba(0, 0, 0, 0.1) !important;
-    
-    &.el-tag--info {
-      background-color: rgba(144, 147, 153, 0.1) !important;
-      color: #909399 !important;
-      border-color: rgba(144, 147, 153, 0.3) !important;
-    }
+  .bookmark-tag {
+    background: rgba(0, 0, 0, 0.08);
+    color: #909399;
   }
 }
 </style>
