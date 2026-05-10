@@ -24,19 +24,60 @@
         <div class="settings-section">
           <h4 class="section-title">自定义图片</h4>
           <div class="custom-upload">
-            <el-upload
-              class="avatar-uploader"
-              :show-file-list="false"
-              :on-success="handleUploadSuccess"
-              :before-upload="beforeUpload"
-              accept="image/*"
-              action="#"
-            >
-              <div class="upload-placeholder">
-                <el-icon class="upload-icon"><Plus /></el-icon>
-                <span class="upload-text">上传背景</span>
+            <!-- 有保存的自定义图片 -->
+            <div v-if="hasSavedCustomImage" class="custom-image-preview">
+              <div class="preview-container">
+                <img :src="indexSettings.customImage" alt="已保存的背景" class="preview-image" />
               </div>
-            </el-upload>
+              <div class="preview-status" :class="{ 'is-active': isUsingCustomImage }">
+                <el-icon v-if="isUsingCustomImage" class="status-icon"><Select /></el-icon>
+                <span>{{ isUsingCustomImage ? '当前使用中' : '已保存' }}</span>
+              </div>
+              <div class="preview-actions">
+                <el-button 
+                  size="small" 
+                  type="primary" 
+                  @click="useSavedCustomImage"
+                  :disabled="isUsingCustomImage"
+                >
+                  <el-icon><Check /></el-icon>
+                  {{ isUsingCustomImage ? '正在使用' : '使用此背景' }}
+                </el-button>
+                <el-upload
+                  class="reupload-btn"
+                  :show-file-list="false"
+                  :on-success="handleUploadSuccess"
+                  :before-upload="beforeUpload"
+                  accept="image/*"
+                  action="#"
+                >
+                  <el-button size="small">
+                    <el-icon><Refresh /></el-icon>
+                    重新上传
+                  </el-button>
+                </el-upload>
+                <el-button size="small" type="danger" @click="deleteCustomImage">
+                  <el-icon><Delete /></el-icon>
+                  删除
+                </el-button>
+              </div>
+            </div>
+            <!-- 无保存的自定义图片 -->
+            <div v-else>
+              <el-upload
+                class="avatar-uploader"
+                :show-file-list="false"
+                :on-success="handleUploadSuccess"
+                :before-upload="beforeUpload"
+                accept="image/*"
+                action="#"
+              >
+                <div class="upload-placeholder">
+                  <el-icon class="upload-icon"><Plus /></el-icon>
+                  <span class="upload-text">上传背景</span>
+                </div>
+              </el-upload>
+            </div>
           </div>
         </div>
         
@@ -65,7 +106,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch } from "vue";
-import { Plus, Picture } from "@element-plus/icons-vue";
+import { Plus, Picture, Refresh, Delete, Check, Select } from "@element-plus/icons-vue";
 import { ElMessage } from "element-plus";
 import { useIndexSettingsStore } from "@/stores/indexSettings";
 
@@ -140,6 +181,16 @@ const presetBackgrounds = [
 
 const currentBackground = computed(() => indexSettings.background);
 const backgroundColor = ref("#151b20");
+
+// 检查是否有保存的自定义图片
+const hasSavedCustomImage = computed(() => {
+  return !!indexSettings.customImage;
+});
+
+// 检查当前是否正在使用自定义图片
+const isUsingCustomImage = computed(() => {
+  return indexSettings.background === indexSettings.customImage;
+});
 
 // 监听背景变化，同步更新颜色选择器
 watch(currentBackground, (bg) => {
@@ -266,6 +317,18 @@ function isDarkColor(color: string): boolean {
   return true;
 };
 
+// 使用保存的自定义图片
+const useSavedCustomImage = () => {
+  indexSettings.useCustomImage();
+  ElMessage.success("已应用自定义背景");
+};
+
+// 删除自定义图片
+const deleteCustomImage = () => {
+  indexSettings.clearCustomImage();
+  ElMessage.success("已删除自定义背景");
+};
+
 const resetBackground = () => {
   indexSettings.resetBackground();
   showPopover.value = false;
@@ -314,20 +377,21 @@ const resetBackground = () => {
 }
 
 .custom-upload {
-  .avatar-uploader {
+  .avatar-uploader,
+  .reupload-btn {
     width: 100%;
   }
   
   .upload-placeholder {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      padding: 20px;
-      border: 2px dashed #dcdfe6;
-      border-radius: 8px;
-      cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 20px;
+    border: 2px dashed #dcdfe6;
+    border-radius: 8px;
+    cursor: pointer;
     
     &:hover {
       border-color: #409eff;
@@ -341,6 +405,65 @@ const resetBackground = () => {
     .upload-text {
       font-size: 14px;
       color: #909399;
+    }
+  }
+  
+  .custom-image-preview {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    
+    .preview-container {
+      width: 100%;
+      aspect-ratio: 16/9;
+      border-radius: 8px;
+      overflow: hidden;
+      border: 2px solid #e4e7ed;
+      
+      &:hover {
+        border-color: #409eff;
+      }
+      
+      .preview-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+    }
+    
+    .preview-status {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 4px 12px;
+      border-radius: 4px;
+      font-size: 12px;
+      background-color: #f5f7fa;
+      color: #909399;
+      
+      &.is-active {
+        background-color: #ecf5ff;
+        color: #409eff;
+        
+        .status-icon {
+          color: #67c23a;
+        }
+      }
+      
+      .status-icon {
+        font-size: 14px;
+      }
+    }
+    
+    .preview-actions {
+      display: flex;
+      gap: 8px;
+      
+      .el-button {
+        flex: 1;
+      }
     }
   }
 }

@@ -6,6 +6,7 @@ const STORAGE_KEY = "onego_index_settings";
 interface IndexSettings {
   theme: "light" | "dark";
   background: string;
+  customImage: string; // 专门保存自定义图片
   backgroundOpacity: number;
   showSearchBox: boolean;
   showCategoryMenu: boolean;
@@ -14,6 +15,7 @@ interface IndexSettings {
 const DEFAULT_SETTINGS: IndexSettings = {
   theme: "dark",
   background: "", // 空表示使用主题默认背景
+  customImage: "", // 保存上传的自定义图片
   backgroundOpacity: 1,
   showSearchBox: true,
   showCategoryMenu: true,
@@ -60,14 +62,40 @@ export const useIndexSettingsStore = defineStore("indexSettings", () => {
   }
 
   function setBackground(background: string) {
+    // 如果是图片，也保存到 customImage
+    if (background && (background.startsWith("data:image") || background.startsWith("http"))) {
+      settings.value.customImage = background;
+    }
     settings.value.background = background;
     saveSettings();
   }
 
   function setBackgroundWithTheme(background: string, theme: "light" | "dark") {
+    // 如果是图片，也保存到 customImage
+    if (background && (background.startsWith("data:image") || background.startsWith("http"))) {
+      settings.value.customImage = background;
+    }
     settings.value.theme = theme;
     settings.value.background = background;
     applyTheme(theme);
+    saveSettings();
+  }
+
+  // 使用自定义图片作为背景
+  function useCustomImage() {
+    if (settings.value.customImage) {
+      settings.value.background = settings.value.customImage;
+      saveSettings();
+    }
+  }
+
+  // 清除自定义图片
+  function clearCustomImage() {
+    settings.value.customImage = "";
+    // 如果当前正在使用自定义图片，也清除背景
+    if (settings.value.background && (settings.value.background.startsWith("data:image") || settings.value.background.startsWith("http"))) {
+      settings.value.background = "";
+    }
     saveSettings();
   }
 
@@ -106,10 +134,13 @@ export const useIndexSettingsStore = defineStore("indexSettings", () => {
     settings,
     theme: computed(() => settings.value.theme),
     background: computed(() => settings.value.background),
+    customImage: computed(() => settings.value.customImage),
     backgroundOpacity: computed(() => settings.value.backgroundOpacity),
     setTheme,
     setBackground,
     setBackgroundWithTheme,
+    useCustomImage,
+    clearCustomImage,
     setBackgroundOpacity,
     resetBackground,
     resetSettings,
