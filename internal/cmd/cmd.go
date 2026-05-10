@@ -61,7 +61,6 @@ func (m *CMD) runRoot(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if cmd.Bool("version") {
-		fmt.Println("OneGo - a Interview Hub Server")
 		fmt.Printf("Version: %s\n", m.Version)
 		fmt.Printf("Commit ID: %s\n", m.CommitID)
 		return nil
