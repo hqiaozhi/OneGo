@@ -124,12 +124,6 @@ const props = defineProps<{
 
 const engines: SearchEngine[] = [
   {
-    id: "google",
-    name: "Google",
-    url: "https://www.google.com/search?q=",
-    icon: "https://www.google.com/favicon.ico",
-  },
-  {
     id: "baidu",
     name: "百度",
     url: "https://www.baidu.com/s?wd=",
@@ -142,10 +136,34 @@ const engines: SearchEngine[] = [
     icon: "https://www.bing.com/favicon.ico",
   },
   {
-    id: "duckduckgo",
-    name: "DuckDuckGo",
-    url: "https://duckduckgo.com/?q=",
-    icon: "https://duckduckgo.com/favicon.ico",
+    id: "sogou",
+    name: "搜狗",
+    url: "https://www.sogou.com/web?query=",
+    icon: "https://www.sogou.com/favicon.ico",
+  },
+  {
+    id: "360",
+    name: "360搜索",
+    url: "https://www.so.com/s?q=",
+    icon: "https://www.so.com/favicon.ico",
+  },
+  {
+    id: "weibo",
+    name: "微博搜索",
+    url: "https://s.weibo.com/weibo?q=",
+    icon: "https://weibo.com/favicon.ico",
+  },
+  {
+    id: "toutiao",
+    name: "头条搜索",
+    url: "https://so.toutiao.com/search?dvpf=pc&source=input&keyword=",
+    icon: "https://www.toutiao.com/favicon.ico",
+  },
+  {
+    id: "zhihu",
+    name: "知乎",
+    url: "https://www.zhihu.com/search?q=",
+    icon: "https://static.zhihu.com/heifetz/favicon.ico",
   },
 ];
 
