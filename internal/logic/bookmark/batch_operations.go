@@ -134,7 +134,7 @@ type ScanAllFaviconsResult struct {
 	TotalCount int
 }
 
-func (b *Bookmark) ScanAllFavicons(ctx context.Context, userId int) (*ScanAllFaviconsResult, error) {
+func (b *Bookmark) ScanAllFavicons(ctx context.Context, userId int, mode string) (*ScanAllFaviconsResult, error) {
 	taskManager := GetScanTaskManager()
 
 	// 清理旧任务
@@ -151,12 +151,21 @@ func (b *Bookmark) ScanAllFavicons(ctx context.Context, userId int) (*ScanAllFav
 		}, nil
 	}
 
-	// 获取用户没有icon的书签
+	// 根据模式获取书签
 	var bookmarks []*entity.Bookmarks
-	err := dao.Bookmarks.Ctx(ctx).
-		Where(dao.Bookmarks.Columns().UserId, userId).
-		Where(dao.Bookmarks.Columns().Icon, "").
-		Scan(&bookmarks)
+	var err error
+	if mode == "full" {
+		// 全量扫描：获取所有书签
+		err = dao.Bookmarks.Ctx(ctx).
+			Where(dao.Bookmarks.Columns().UserId, userId).
+			Scan(&bookmarks)
+	} else {
+		// 增量扫描：只获取图标为空的书签
+		err = dao.Bookmarks.Ctx(ctx).
+			Where(dao.Bookmarks.Columns().UserId, userId).
+			Where(dao.Bookmarks.Columns().Icon, "").
+			Scan(&bookmarks)
+	}
 	if err != nil {
 		taskManager.UpdateTaskStatus(userId, ScanTaskStatusFailed, err.Error())
 		return nil, err
@@ -171,7 +180,6 @@ func (b *Bookmark) ScanAllFavicons(ctx context.Context, userId int) (*ScanAllFav
 		var (
 			scannedCount int32
 			failedCount  int32
-			processed    int32
 			wg           sync.WaitGroup
 		)
 
@@ -183,6 +191,8 @@ func (b *Bookmark) ScanAllFavicons(ctx context.Context, userId int) (*ScanAllFav
 			bookmarkChan <- bookmark
 		}
 		close(bookmarkChan)
+
+		isFullMode := mode == "full"
 
 		// 启动5个工作协程
 		for i := 0; i < workerCount; i++ {
@@ -197,19 +207,34 @@ func (b *Bookmark) ScanAllFavicons(ctx context.Context, userId int) (*ScanAllFav
 						return
 					}
 
-					// 原子增加处理计数
-					currentIndex := atomic.AddInt32(&processed, 1)
+					// 先获取当前的完成数，用于显示进度
+					completedCount := int(atomic.LoadInt32(&scannedCount) + atomic.LoadInt32(&failedCount))
 
 					// 更新进度
-					taskManager.UpdateTaskProgress(userId, int(currentIndex), bookmark.Url,
+					taskManager.UpdateTaskProgress(userId, completedCount, bookmark.Url,
 						int(atomic.LoadInt32(&scannedCount)), int(atomic.LoadInt32(&failedCount)))
 
 					// 获取favicon
 					icon, err := faviconService.FetchFavicon(bookmark.Url)
 					if err != nil {
 						g.Log().Warningf(context.Background(), "failed to fetch favicon for bookmark %d (%s): %v", bookmark.Id, bookmark.Url, err)
+
+						// 全量扫描模式下，失败时清空图标
+						if isFullMode {
+							_, updateErr := dao.Bookmarks.Ctx(context.Background()).
+								Where(dao.Bookmarks.Columns().Id, bookmark.Id).
+								Data(g.Map{
+									dao.Bookmarks.Columns().Icon: "",
+								}).
+								Update()
+							if updateErr != nil {
+								g.Log().Warningf(context.Background(), "failed to clear icon for bookmark %d: %v", bookmark.Id, updateErr)
+							}
+						}
+
 						atomic.AddInt32(&failedCount, 1)
-						taskManager.UpdateTaskProgress(userId, int(currentIndex), bookmark.Url,
+						completedCount = int(atomic.LoadInt32(&scannedCount) + atomic.LoadInt32(&failedCount))
+						taskManager.UpdateTaskProgress(userId, completedCount, bookmark.Url,
 							int(atomic.LoadInt32(&scannedCount)), int(atomic.LoadInt32(&failedCount)))
 						continue
 					}
@@ -223,14 +248,30 @@ func (b *Bookmark) ScanAllFavicons(ctx context.Context, userId int) (*ScanAllFav
 						Update()
 					if err != nil {
 						g.Log().Warningf(context.Background(), "failed to update bookmark %d icon: %v", bookmark.Id, err)
+
+						// 全量扫描模式下，更新失败也清空图标
+						if isFullMode {
+							_, updateErr := dao.Bookmarks.Ctx(context.Background()).
+								Where(dao.Bookmarks.Columns().Id, bookmark.Id).
+								Data(g.Map{
+									dao.Bookmarks.Columns().Icon: "",
+								}).
+								Update()
+							if updateErr != nil {
+								g.Log().Warningf(context.Background(), "failed to clear icon for bookmark %d: %v", bookmark.Id, updateErr)
+							}
+						}
+
 						atomic.AddInt32(&failedCount, 1)
-						taskManager.UpdateTaskProgress(userId, int(currentIndex), bookmark.Url,
+						completedCount = int(atomic.LoadInt32(&scannedCount) + atomic.LoadInt32(&failedCount))
+						taskManager.UpdateTaskProgress(userId, completedCount, bookmark.Url,
 							int(atomic.LoadInt32(&scannedCount)), int(atomic.LoadInt32(&failedCount)))
 						continue
 					}
 
 					atomic.AddInt32(&scannedCount, 1)
-					taskManager.UpdateTaskProgress(userId, int(currentIndex), bookmark.Url,
+					completedCount = int(atomic.LoadInt32(&scannedCount) + atomic.LoadInt32(&failedCount))
+					taskManager.UpdateTaskProgress(userId, completedCount, bookmark.Url,
 						int(atomic.LoadInt32(&scannedCount)), int(atomic.LoadInt32(&failedCount)))
 					g.Log().Infof(context.Background(), "successfully fetched favicon for bookmark %d: %s", bookmark.Id, icon)
 				}
@@ -245,9 +286,14 @@ func (b *Bookmark) ScanAllFavicons(ctx context.Context, userId int) (*ScanAllFav
 			return
 		}
 
+		// 最后更新一次进度，确保是100%
+		finalScanned := int(atomic.LoadInt32(&scannedCount))
+		finalFailed := int(atomic.LoadInt32(&failedCount))
+		taskManager.UpdateTaskProgress(userId, totalCount, "", finalScanned, finalFailed)
+
 		taskManager.UpdateTaskStatus(userId, ScanTaskStatusCompleted, "")
 		g.Log().Infof(context.Background(), "scan task completed for user %d: total %d, success %d, failed %d",
-			userId, totalCount, atomic.LoadInt32(&scannedCount), atomic.LoadInt32(&failedCount))
+			userId, totalCount, finalScanned, finalFailed)
 	}()
 
 	return &ScanAllFaviconsResult{

@@ -182,6 +182,7 @@ type FetchFaviconRes struct {
 
 type ScanAllFaviconsReq struct {
 	g.Meta `path:"bookmarks/scan-all-favicons" method:"POST" tags:"Bookmark" summary:"扫描全部书签图标"`
+	Mode   string `json:"mode" v:"required|in:incremental,full" dc:"扫描模式: incremental(增量,只扫描空图标), full(全量,重新扫描所有)"`
 }
 
 type ScanAllFaviconsRes struct {

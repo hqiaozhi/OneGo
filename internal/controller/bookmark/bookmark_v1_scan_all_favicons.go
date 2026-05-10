@@ -15,7 +15,7 @@ func (c *ControllerV1) ScanAllFavicons(ctx context.Context, req *v1.ScanAllFavic
 		return nil, gerror.New("未登录")
 	}
 
-	result, err := c.bookmarkLogic.ScanAllFavicons(ctx, int(userId))
+	result, err := c.bookmarkLogic.ScanAllFavicons(ctx, int(userId), req.Mode)
 	if err != nil {
 		return nil, err
 	}

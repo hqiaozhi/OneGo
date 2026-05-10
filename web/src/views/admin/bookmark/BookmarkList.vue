@@ -245,6 +245,28 @@
       </template>
     </el-dialog>
 
+    <el-dialog v-model="scanModeDialogVisible" title="选择扫描模式" width="500px">
+      <div style="padding: 20px 0;">
+        <p style="margin-bottom: 20px;">请选择扫描模式：</p>
+        <div style="margin-bottom: 16px;">
+          <el-radio-group v-model="scanMode">
+            <el-radio value="incremental">
+              <div style="font-weight: 600;">增量扫描</div>
+              <div style="font-size: 12px; color: #909399; margin-top: 4px;">只扫描没有图标的书签</div>
+            </el-radio>
+            <el-radio value="full">
+              <div style="font-weight: 600;">全量扫描</div>
+              <div style="font-size: 12px; color: #909399; margin-top: 4px;">重新扫描所有书签的图标</div>
+            </el-radio>
+          </el-radio-group>
+        </div>
+      </div>
+      <template #footer>
+        <el-button @click="scanModeDialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirmScan">开始扫描</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog 
       v-model="scanProgressDialogVisible" 
       title="扫描书签图标" 
@@ -400,6 +422,9 @@ const viewBookmark = ref<Bookmark>({
 const exportDialogVisible = ref(false);
 const exportScope = ref<"selected" | "all">("all");
 const exportFormat = ref<"html" | "json" | "yaml">("json");
+
+const scanModeDialogVisible = ref(false);
+const scanMode = ref<'incremental' | 'full'>('incremental');
 
 const scanProgressDialogVisible = ref(false);
 const scanProgress = ref<GetScanProgressResult | null>(null);
@@ -664,14 +689,18 @@ const handleScanAllFavicons = async () => {
       return;
     }
 
-    // 没有进行中的任务，显示二次确认
-    await ElMessageBox.confirm("确定要扫描全部书签的图标吗？这可能需要一些时间。", "提示", {
-      confirmButtonText: "确定",
-      cancelButtonText: "取消",
-      type: "warning",
-    });
+    // 没有进行中的任务，显示模式选择对话框
+    scanMode.value = 'incremental';
+    scanModeDialogVisible.value = true;
+  } catch (error: unknown) {
+    ElMessage.error("扫描失败");
+  }
+};
 
-    const res = await scanAllFaviconsAPI();
+const confirmScan = async () => {
+  try {
+    scanModeDialogVisible.value = false;
+    const res = await scanAllFaviconsAPI(scanMode.value);
     scanProgress.value = {
       ...res,
       status: res.isNewTask ? 'pending' : 'running',
@@ -683,9 +712,7 @@ const handleScanAllFavicons = async () => {
     scanProgressDialogVisible.value = true;
     startScanPolling();
   } catch (error: unknown) {
-    if (error !== 'cancel') {
-      ElMessage.error("扫描失败");
-    }
+    ElMessage.error("扫描失败");
   }
 };
 

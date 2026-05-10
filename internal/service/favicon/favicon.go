@@ -50,7 +50,7 @@ func (s *FaviconService) FetchFavicon(websiteUrl string) (string, error) {
 		g.Log().Debugf(s.ctx, "favicon not found at %s", candidate)
 	}
 
-	// 如果都失败了，尝试使用第三方服务
+	// 如果都失败了，返回空，前端会使用默认图标
 	return s.tryThirdPartyFaviconService(baseUrl)
 }
 
@@ -80,22 +80,8 @@ func (s *FaviconService) checkIconExists(iconUrl string) bool {
 	return true
 }
 
-// tryThirdPartyFaviconService 尝试第三方favicon服务
+// tryThirdPartyFaviconService 尝试第三方favicon服务 - 已禁用
 func (s *FaviconService) tryThirdPartyFaviconService(baseUrl string) (string, error) {
-	parsedUrl, _ := url.Parse(baseUrl)
-	domain := parsedUrl.Host
-
-	// 使用 Google 的 favicon 服务
-	serviceUrl := fmt.Sprintf("https://www.google.com/s2/favicons?domain=%s&sz=64", domain)
-	
-	// 检查第三方服务是否可用
-	if s.checkIconExists(serviceUrl) {
-		return serviceUrl, nil
-	}
-
-	// 使用 DuckDuckGo 的 favicon 服务
-	serviceUrl = fmt.Sprintf("https://icons.duckduckgo.com/ip3/%s.ico", domain)
-	
-	// 对于第三方服务，直接返回，不检查可用性
-	return serviceUrl, nil
+	// 不使用任何第三方服务，返回空字符串，前端会使用默认图标
+	return "", fmt.Errorf("favicon not found")
 }

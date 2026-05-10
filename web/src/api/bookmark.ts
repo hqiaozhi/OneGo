@@ -121,10 +121,11 @@ export const importBookmarksAPI = (data: ImportBookmarksParams) => {
   }) as unknown as Promise<ImportResult>;
 };
 
-export const scanAllFaviconsAPI = () => {
+export const scanAllFaviconsAPI = (mode: 'incremental' | 'full' = 'incremental') => {
   return request<ScanAllFaviconsResult>({
     url: `${BASE_API}/bookmarks/scan-all-favicons`,
     method: "post",
+    data: { mode },
   }) as unknown as Promise<ScanAllFaviconsResult>;
 };
 
