@@ -22,10 +22,11 @@
         v-model="filterCategory"
         placeholder="选择分类"
         clearable
+        filterable
         @change="handleCategoryChange"
         style="width: 150px"
       >
-        <el-option label="全部" :value="''" />
+        <el-option label="全部" value="" />
         <el-option
           v-for="cat in categories"
           :key="cat.id"
@@ -128,7 +129,12 @@
     >
       <el-form :model="form" label-width="80px">
         <el-form-item label="分类">
-          <el-select v-model="form.categoryId" placeholder="选择分类">
+          <el-select
+            v-model="form.categoryId"
+            placeholder="选择分类"
+            filterable
+            clearable
+          >
             <el-option
               v-for="cat in categories"
               :key="cat.id"
@@ -176,6 +182,8 @@
             v-model="importCategoryId"
             placeholder="选择分类（可选）"
             style="width: 100%"
+            filterable
+            clearable
           >
             <el-option label="自动分类" :value="0" />
             <el-option
@@ -604,7 +612,7 @@ const handleCategoryChange = () => {
 
 const loadCategories = async () => {
   try {
-    const res = await getCategoriesAPI();
+    const res = await getCategoriesAPI({ pageSize: 10000 });
     categories.value = res.list;
   } catch {
     ElMessage.error("加载分类失败");
@@ -833,7 +841,7 @@ const handleScanAllFavicons = async () => {
     // 没有进行中的任务，显示模式选择对话框
     scanMode.value = "incremental";
     scanModeDialogVisible.value = true;
-  } catch (error: unknown) {
+  } catch {
     ElMessage.error("扫描失败");
   }
 };
@@ -852,7 +860,7 @@ const confirmScan = async () => {
     };
     scanProgressDialogVisible.value = true;
     startScanPolling();
-  } catch (error: unknown) {
+  } catch {
     ElMessage.error("扫描失败");
   }
 };
