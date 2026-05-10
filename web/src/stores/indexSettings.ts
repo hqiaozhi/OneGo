@@ -36,9 +36,19 @@ export const useIndexSettingsStore = defineStore("indexSettings", () => {
 
   function saveSettings() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings.value));
+      const dataToSave = JSON.stringify(settings.value);
+      const dataSize = new Blob([dataToSave]).size;
+      console.log(`[indexSettings] 保存设置，数据大小: ${(dataSize / 1024).toFixed(2)}KB`);
+      
+      localStorage.setItem(STORAGE_KEY, dataToSave);
+      console.log("[indexSettings] 设置保存成功");
     } catch (e) {
-      console.error("Failed to save index settings:", e);
+      console.error("[indexSettings] 保存失败:", e);
+      
+      // 检查是否是配额问题
+      if (e instanceof DOMException && (e.name === 'QuotaExceededError' || e.code === 22)) {
+        console.error("[indexSettings] localStorage 配额不足，尝试清理历史数据或使用默认设置");
+      }
     }
   }
 

@@ -144,11 +144,22 @@ const containerStyle = computed(() => {
   const style: Record<string, string> = {};
   // 如果有自定义背景，就使用自定义背景
   if (indexSettings.settings.background) {
-    style.background = indexSettings.settings.background;
+    const bg = indexSettings.settings.background;
+    // 检查是否是图片 URL 或 DataURL
+    if (bg.startsWith("data:image") || bg.startsWith("http")) {
+      style.backgroundImage = `url(${bg})`;
+      style.backgroundSize = "cover";
+      style.backgroundPosition = "center";
+      style.backgroundAttachment = "fixed";
+    } else {
+      // 是渐变或颜色
+      style.background = bg;
+    }
   } else {
     // 没有自定义背景时，使用主题默认背景
     style.background = isDark.value ? "#151b20" : "#f5f1e8";
   }
+  console.log("[Index] 容器样式:", style);
   return style;
 });
 

@@ -185,12 +185,22 @@ const beforeUpload = (file: File) => {
     return false;
   }
   
-  // 将文件转换为DataURL用于预览
+  // 将文件转换为DataURL
   const reader = new FileReader();
   reader.onload = (e) => {
     const dataUrl = e.target?.result as string;
-    indexSettings.setBackground(dataUrl);
-    showPopover.value = false;
+    // 尝试压缩图片，减小大小
+    compressImage(dataUrl).then((compressedDataUrl) => {
+      // 设置背景，同时根据图片设置主题（默认深色）
+      indexSettings.setBackgroundWithTheme(compressedDataUrl, "dark");
+      ElMessage.success("背景上传成功");
+      showPopover.value = false;
+    }).catch(() => {
+      // 压缩失败，直接使用原图
+      indexSettings.setBackgroundWithTheme(dataUrl, "dark");
+      ElMessage.success("背景上传成功");
+      showPopover.value = false;
+    });
   };
   reader.onerror = () => {
     ElMessage.error("文件读取失败，请重试");
@@ -198,6 +208,43 @@ const beforeUpload = (file: File) => {
   reader.readAsDataURL(file);
   
   return false; // 阻止自动上传
+};
+
+// 图片压缩函数
+const compressImage = (dataUrl: string, maxWidth = 1920, maxHeight = 1080): Promise<string> => {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      let width = img.width;
+      let height = img.height;
+      
+      // 计算缩放比例
+      if (width > maxWidth) {
+        height = Math.round((height * maxWidth) / width);
+        width = maxWidth;
+      }
+      if (height > maxHeight) {
+        width = Math.round((width * maxHeight) / height);
+        height = maxHeight;
+      }
+      
+      // 使用canvas压缩
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        reject(new Error("Canvas context not available"));
+        return;
+      }
+      ctx.drawImage(img, 0, 0, width, height);
+      
+      // 转换为jpeg，质量0.8
+      resolve(canvas.toDataURL("image/jpeg", 0.8));
+    };
+    img.onerror = reject;
+    img.src = dataUrl;
+  });
 };
 
 // 判断颜色是深色还是浅色
